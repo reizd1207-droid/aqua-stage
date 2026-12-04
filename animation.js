@@ -1,0 +1,110 @@
+(() => {
+  'use strict';
+
+  const Frame = Object.freeze({idle:0, step:1, jump:2, crouch:3, standGuard:4, crouchGuard:5, jab:6, windup:7, smash:8, sweep:9, hit:10, win:11});
+  const rows = {j:0,k:1,l:2};
+  const styles = {
+    koito: {size:239,stride:54,breath:1.6,walkRise:1.8,recovery:.82,attacks:{j:[.35,.23,6],k:[.47,.19,8],l:[.39,.20,8]}},
+    toru: {size:267,stride:93,breath:1.2,walkRise:1.35,recovery:.91,attacks:{j:[.51,.32,4],k:[.47,.34,9],l:[.47,.36,8]}},
+    madoka: {size:255,stride:65,breath:.75,walkRise:.8,recovery:.79,attacks:{j:[.28,.26,3],k:[.40,.23,4],l:[.35,.20,4]}},
+    hinana: {size:255,stride:87,breath:2.1,walkRise:3.8,recovery:.92,attacks:{j:[.59,.30,13],k:[.58,.31,14],l:[.48,.28,12]}}
+  };
+  const frameOrder = {toru:{k:[4,6,7,3]}};
+  const source = window.AquaAssets || Object.fromEntries(Object.keys(styles).map(id=>[id,{
+    sheet:`assets/${id}-motion.png`, sequence:`assets/${id}-sequence.png`, badge:`assets/${id}-badge.png`
+  }]));
+  const image = url=>{
+    const atlas = new Image();
+    atlas.src = url;
+    return atlas;
+  };
+  const sheets = Object.fromEntries(Object.entries(source).map(([id,entry])=>[id,{base:image(entry.sheet),sequence:image(entry.sequence)}]));
+  const transitions = new WeakMap();
+  const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+
+  function basicPose(fighter,{time,kind,step,victory}) {
+    if (victory) return Frame.win;
+    if (fighter.stun>0) return Frame.hit;
+    if (fighter.guard) return fighter.crouch ? Frame.crouchGuard : Frame.standGuard;
+    if (fighter.attack) {
+      const active = fighter.attack;
+      if (active.move.parry && active.age<.53) return Frame.standGuard;
+      if (step && !step.damage) return Frame.step;
+      const before = active.age < (step?.at||0);
+      if (kind==='k') return before ? Frame.windup : Frame.smash;
+      if (kind==='l') return before ? Frame.crouch : Frame.sweep;
+      return before ? Frame.idle : Frame.jab;
+    }
+    if (fighter.y>0) return Frame.jump;
+    if (fighter.crouch) return Frame.crouch;
+    if (fighter.walking) return Math.floor(time/108)%2 ? Frame.step : Frame.idle;
+    return Frame.idle;
+  }
+
+  function attackFrame(fighter,frame,style) {
+    const active = fighter.attack;
+    const {age,move} = active;
+    const {step,kind} = frame;
+    const index = move.steps.indexOf(step);
+    const previous = move.steps[index-1], next = move.steps[index+1];
+    const start = previous ? (previous.at+step.at)/2 : 0;
+    const end = next ? (step.at+next.at)/2 : move.duration;
+    const [windup,hold,reach] = style.attacks[kind];
+    let pose, shift;
+    if (age<step.at) {
+      const phase = clamp((age-start)/Math.max(.02,step.at-start),0,1);
+      pose = phase<windup ? 0 : 1;
+      shift = reach*phase*.56;
+    } else {
+      const phase = clamp((age-step.at)/Math.max(.03,end-step.at),0,1);
+      if (!next && phase>style.recovery) return {index:fighter.y>0?Frame.jump:Frame.idle,foot:0,shift:reach*(1-phase)};
+      pose = phase<hold ? 2 : 3;
+      shift = reach*(1-phase);
+    }
+    const indexInSheet = frameOrder[fighter.data.id]?.[kind]?.[pose] ?? rows[kind]*4+pose;
+    return {sequence:true,index:indexInSheet,foot:0,shift};
+  }
+
+  function locomotion(fighter,frame,style) {
+    const pose = basicPose(fighter,frame);
+    if (fighter.walking && [Frame.idle,Frame.step].includes(pose)) {
+      const phase = (fighter.walkDistance/style.stride)%1;
+      const step = Math.floor(phase*4);
+      const backwards = fighter.walkDirection!==fighter.face;
+      return {sequence:true,index:12+(backwards?(4-step)%4:step),foot:-Math.sin(phase*Math.PI*2)*style.walkRise,shift:0};
+    }
+    const previous = transitions.get(fighter);
+    const unchanged = previous?.pose===pose;
+    const at = unchanged ? previous.at : frame.time;
+    const fromStand = unchanged ? previous.fromStand : previous && previous.pose!==Frame.crouch && previous.pose!==Frame.crouchGuard;
+    transitions.set(fighter,{pose,at,fromStand});
+    const held = Math.max(0,frame.time-at);
+    const crouch = pose===Frame.crouch || pose===Frame.crouchGuard;
+    if (crouch && held<38 && fromStand) {
+      return {index:pose===Frame.crouchGuard?Frame.standGuard:Frame.idle,stretch:1-.16*(held/38),foot:0,shift:0};
+    }
+    const foot = pose===Frame.jump ? -7 : 0;
+    const breath = pose===Frame.idle || pose===Frame.win ? Math.sin(frame.time*.005)*style.breath/style.size : 0;
+    return {index:pose,stretch:1+breath,foot,shift:0};
+  }
+
+  function draw(ctx,fighter,frame) {
+    const id = fighter.data.id;
+    const style = styles[id];
+    const {base,sequence} = sheets[id];
+    const baseFrames = window.AquaFrames[id], sequenceData = window.AquaSequences?.[id];
+    if (!base.naturalWidth || !baseFrames) return;
+    const canSequence = sequence.naturalWidth && sequenceData;
+    const parrying = fighter.attack?.move.parry && fighter.attack.age<.53;
+    const attacking = !frame.victory && fighter.stun===0 && fighter.attack && frame.step?.damage && !parrying;
+    const drawing = canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
+    const useSequence = canSequence && drawing.sequence;
+    const index = drawing.sequence && !canSequence ? basicPose(fighter,frame) : drawing.index;
+    const [sx,sy,sw,sh,center] = useSequence ? sequenceData.frames[index] : baseFrames[index];
+    const scale = style.size/(useSequence ? sequenceData.height : baseFrames[Frame.idle][3]);
+    const width = sw*scale, height = sh*scale*(drawing.stretch||1);
+    ctx.drawImage(useSequence?sequence:base,sx,sy,sw,sh,-center*scale+drawing.shift,drawing.foot-height,width,height);
+  }
+
+  window.AquaAnimation = {draw, portrait:id=>source[id].badge};
+})();
