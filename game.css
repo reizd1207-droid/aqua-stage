@@ -16,3 +16,40 @@ footer{display:flex;justify-content:space-between;gap:12px;margin:21px 0 15px;pa
 .pick-player{display:flex;gap:4px;padding:3px;margin-left:auto;border:1px solid var(--line);border-radius:6px;background:#0e1320}.pick-player button{padding:4px 10px;border:1px solid transparent;border-radius:3px;background:none;color:var(--muted);font-size:12px;font-weight:750}.pick-player button[aria-pressed=true]{border-color:#356477;background:#183347;color:var(--aqua)}.pick-player button:nth-child(2)[aria-pressed=true]{border-color:#865571;background:#3e263b;color:#ffafe1}.fighter-card.first-pick .pick-marker{display:block;color:var(--aqua)}.fighter-card.first-pick.rival .pick-marker{color:#e8d7ff}
 @media(pointer:coarse),(max-width:650px){.local-game .touch-controls{display:grid;grid-template-columns:auto auto}.local-game .touch-controls::before{content:'1P';grid-column:1/-1;color:var(--aqua);font:800 11px ui-monospace,monospace}.local-game #second-touch{border-top:1px solid #4b3349}.local-game #second-touch::before{content:'2P';color:var(--pink)}#second-touch button{border-color:#76506a;background:#392941}#second-touch button.active{background:#ffa7d9;color:#271624}}
 @media(max-width:390px){.top-inner{height:auto;min-height:80px;grid-template-columns:1fr auto;row-gap:4px;padding-block:6px}.mode-switch{grid-area:2 / 1 / 3 / 3;justify-self:stretch}.mode-switch button{flex:1}.tools{grid-area:1 / 2}.brand{grid-area:1 / 1}}
+
+.top-inner,main{max-width:1536px}
+@media(min-width:1131px){.top-inner,main{width:min(1536px,calc(100% - 64px))}}
+.play-layout{align-items:start}
+.stage{aspect-ratio:1120/472}
+.stage canvas{object-fit:contain;object-position:center bottom}
+.meter{display:flex;gap:4px;margin-top:5px;width:76%;color:var(--aqua)}
+.cpu .meter{margin-left:auto;flex-direction:row-reverse;color:var(--pink)}
+.meter i{position:relative;flex:1;height:9px;overflow:hidden;border:1px solid #858eaeaa;border-radius:2px;background:#080c1be8}
+.meter i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--fill,0%);background:currentColor;opacity:.72;transition:width .16s}
+.cpu .meter i::before{inset:0 0 0 auto}
+.meter i.charged{border-color:currentColor;box-shadow:0 0 7px currentColor}
+.meter i.charged::before{opacity:1}
+.meter-key,.super-cost{color:#ffe4a3;background:#37291d;border-color:#926f43}
+.super-cost{flex:none;font-size:11px;border:1px solid #926f43;border-radius:4px;padding:1px 4px;white-space:nowrap}
+.super-command{border-color:#665136;display:grid;grid-template-columns:1fr auto;align-items:start;gap:3px 6px}
+.super-command .command-name{margin:0;flex-wrap:wrap;gap:3px 6px}
+.super-command p{grid-column:1/-1;margin:0}
+.command-panel .input-note{line-height:1.5}
+.super-callout{position:absolute;z-index:1;pointer-events:none;top:29%;left:50%;transform:translateX(-50%);max-width:95%;padding:5px 12px;border:1px solid var(--super-color);border-radius:4px;background:#0e1124ef;color:var(--super-color);box-shadow:0 2px 13px #040717b0;font-weight:850;font-size:clamp(12px,2vw,22px);white-space:nowrap;text-align:center}
+.super-callout:empty{display:none}
+.overlay-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.overlay #change-opponent{padding:6px 10px;border:1px solid #65718e;color:#dcecff;background:#222942}
+@media(pointer:coarse),(max-width:650px){
+  .touch-controls,.local-game .touch-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
+  .touch-controls>div{min-width:0}
+  .touch-controls button{width:auto;min-width:0;flex:1}
+  .touch-controls .touch-supers{grid-column:1/-1;justify-content:center}
+  .touch-controls .touch-supers button{flex:0 1 98px;border-color:#926f43;background:#37291d;color:#ffe4a3}
+  .touch-controls .touch-supers button.active{background:#ffe4a3;color:#261b15}
+}
+@media(max-width:520px){
+  .stage{min-height:200px}
+  .meter i{height:7px}
+  .pips{margin-top:5px}
+  .overlay-content{transform:translateY(12px)}
+}

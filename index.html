@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="使用玩家提供立绘制作的 Noctchill 非营利同人格斗游戏。四位成员，八套连招。">
+  <meta name="description" content="Noctchill 非营利同人网页格斗游戏。四位成员、八套连招、八式斗气必杀。">
   <title>潮汐舞台 · Noctchill 格斗</title>
-  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="game.css?v=5">
   <script defer src="frames.js"></script>
   <script defer src="sequences.js"></script>
-  <script defer src="animation.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="animation.js?v=5"></script>
+  <script defer src="game.js?v=5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,39 +24,48 @@
     <div class="play-layout">
       <section class="game" aria-label="对战区">
         <div id="stage" class="stage">
-          <canvas id="battle" width="900" height="472" aria-label="水上剧场实时对战画面"></canvas>
+          <canvas id="battle" width="1120" height="472" aria-label="水上剧场实时对战画面"></canvas>
           <div class="hud" aria-label="对战状态">
-            <div class="hud-side player"><div class="hud-label"><span>1P</span><b id="player-name">浅仓透</b></div><div class="health"><div id="player-health"></div></div><div class="pips" id="player-rounds"><i></i><i></i></div></div>
+            <div class="hud-side player"><div class="hud-label"><span>1P</span><b id="player-name">浅仓透</b></div><div class="health"><div id="player-health"></div></div><div id="player-meter" class="meter" role="meter" aria-label="玩家一斗气" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" aria-valuetext="0 格"><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pips" id="player-rounds"><i></i><i></i></div></div>
             <div class="timer"><small id="round-label">ROUND 1</small><strong id="clock">60</strong></div>
-            <div class="hud-side cpu"><div class="hud-label"><b id="rival-name">樋口円香</b><span>CPU</span></div><div class="health"><div id="rival-health"></div></div><div class="pips" id="rival-rounds"><i></i><i></i></div></div>
+            <div class="hud-side cpu"><div class="hud-label"><b id="rival-name">樋口円香</b><span>CPU</span></div><div class="health"><div id="rival-health"></div></div><div id="rival-meter" class="meter" role="meter" aria-label="对手斗气" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" aria-valuetext="0 格"><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pips" id="rival-rounds"><i></i><i></i></div></div>
           </div>
           <button id="pause" type="button" class="pause" aria-label="暂停对战" title="暂停对战" hidden>Ⅱ</button>
-          <div id="overlay" class="overlay"><div class="overlay-content"><span id="overlay-caption">NOCTCHILL DUEL</span><h2 id="overlay-title">准备就绪</h2><button type="button" id="start">开始对战</button></div></div>
+          <div id="overlay" class="overlay"><div class="overlay-content"><span id="overlay-caption">NOCTCHILL DUEL</span><h2 id="overlay-title">准备就绪</h2><div class="overlay-actions"><button type="button" id="start">开始对战</button><button type="button" id="change-opponent" hidden>选择对手</button></div></div></div>
+          <div id="super-callout" class="super-callout" role="status"></div>
           <div id="feedback" class="feedback" aria-live="polite"></div>
           <div id="hitcount" class="hitcount" aria-hidden="true"></div>
           <div id="hitcount-2p" class="hitcount hitcount-right" aria-hidden="true"></div>
         </div>
         <div class="key-guide" aria-label="玩家一键盘操作">
           <b class="guide-player" id="first-guide-label" hidden>1P</b>
-          <div><kbd>A</kbd><kbd>D</kbd><span>移动</span></div><div><kbd>W</kbd><span>跳跃</span></div><div><kbd>S</kbd><span>下蹲</span></div><div><kbd>I</kbd><span>站防</span></div><div><kbd>S</kbd><span>+</span><kbd>I</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">J</kbd><span>轻击</span></div><div><kbd class="bright">K</kbd><span>重击</span></div><div><kbd class="bright">L</kbd><span>踢击</span></div>
+          <div><kbd>A</kbd><kbd>D</kbd><span>移动</span></div><div><kbd>W</kbd><span>跳跃</span></div><div><kbd>S</kbd><span>下蹲</span></div><div><kbd>I</kbd><span>站防</span></div><div><kbd>S</kbd><span>+</span><kbd>I</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">J</kbd><span>轻击</span></div><div><kbd class="bright">K</kbd><span>重击</span></div><div><kbd class="bright">L</kbd><span>踢击</span></div><div><kbd class="meter-key">U</kbd><span>一气</span></div><div><kbd class="meter-key">O</kbd><span>二气</span></div>
         </div>
         <div id="second-guide" class="key-guide second-guide" aria-label="玩家二键盘操作" hidden>
-          <b class="guide-player">2P</b><div><kbd>←</kbd><kbd>→</kbd><span>移动</span></div><div><kbd>↑</kbd><span>跳跃</span></div><div><kbd>↓</kbd><span>下蹲</span></div><div><kbd>0</kbd><span>站防</span></div><div><kbd>↓</kbd><span>+</span><kbd>0</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">1</kbd><span>轻击</span></div><div><kbd class="bright">2</kbd><span>重击</span></div><div><kbd class="bright">3</kbd><span>踢击</span></div>
+          <b class="guide-player">2P</b><div><kbd>←</kbd><kbd>→</kbd><span>移动</span></div><div><kbd>↑</kbd><span>跳跃</span></div><div><kbd>↓</kbd><span>下蹲</span></div><div><kbd>0</kbd><span>站防</span></div><div><kbd>↓</kbd><span>+</span><kbd>0</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">1</kbd><span>轻击</span></div><div><kbd class="bright">2</kbd><span>重击</span></div><div><kbd class="bright">3</kbd><span>踢击</span></div><div><kbd class="meter-key">4</kbd><span>一气</span></div><div><kbd class="meter-key">5</kbd><span>二气</span></div>
         </div>
-        <div class="touch-controls" aria-label="触屏操作"><div><button data-key="a" aria-label="左移">←</button><button data-key="w" aria-label="跳跃">↑</button><button data-key="s" aria-label="下蹲">↓</button><button data-key="d" aria-label="右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div></div>
-        <div id="second-touch" class="touch-controls touch-second" data-player="1" aria-label="玩家二触屏操作" hidden><div><button data-key="a" aria-label="玩家二左移">←</button><button data-key="w" aria-label="玩家二跳跃">↑</button><button data-key="s" aria-label="玩家二下蹲">↓</button><button data-key="d" aria-label="玩家二右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div></div>
+        <div class="touch-controls" aria-label="触屏操作"><div><button data-key="a" aria-label="左移">←</button><button data-key="w" aria-label="跳跃">↑</button><button data-key="s" aria-label="下蹲">↓</button><button data-key="d" aria-label="右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
+        <div id="second-touch" class="touch-controls touch-second" data-player="1" aria-label="玩家二触屏操作" hidden><div><button data-key="a" aria-label="玩家二左移">←</button><button data-key="w" aria-label="玩家二跳跃">↑</button><button data-key="s" aria-label="玩家二下蹲">↓</button><button data-key="d" aria-label="玩家二右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
       </section>
       <aside class="command-panel" aria-labelledby="command-title">
         <div class="panel-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg><h2 id="command-title">出招表</h2><small id="command-owner">COMMAND LIST</small></div>
         <div class="identity" id="identity"><div class="identity-picture"><img id="profile-picture" alt=""></div><div><small id="style">距离牵制</small><h3 id="character">浅仓透</h3><p id="tactic">用长距离踢击控场，拉开身位后用水波追击。</p></div></div>
         <div class="command-list" id="commands"></div>
-        <div class="input-note"><span>↳</span> 方向以角色面向为准，按顺序快速输入。</div>
+        <div class="input-note">方向以角色面向为准，按顺序快速输入。命中、受击或格挡可积累斗气，最多两格。</div>
         <div class="dummy-settings" id="dummy-settings" hidden><label for="dummy-guard">木桩防御</label><select id="dummy-guard"><option value="none">不防御</option><option value="stand">一直站防</option><option value="crouch">一直蹲防</option></select></div>
       </aside>
     </div>
     <section class="roster" aria-labelledby="roster-title"><div class="roster-heading"><h2 id="roster-title">选择角色</h2><span id="roster-state">玩家 1</span><div id="pick-player" class="pick-player" role="group" aria-label="选择控制的玩家" hidden><button type="button" id="pick-1p" aria-pressed="true">1P 选角</button><button type="button" id="pick-2p" aria-pressed="false">2P 选角</button></div></div><div id="roster-cards" class="roster-cards"></div></section>
     <footer><span>NOCTCHILL / 非营利同人游戏</span><span>战斗动作基于玩家提供的立绘绘制</span></footer>
   </main>
-  <dialog id="help-dialog"><div class="dialog-head"><h2>玩法说明</h2><button id="help-close" type="button" aria-label="关闭">×</button></div><p>街机与本地 1v1 都是三局两胜，每局 60 秒。本地模式可分别为两位玩家选角。木桩练习不限时，对手固定在原地，体力耗尽后回满。</p><p><b>1P</b> 用 <b>A / D</b> 移动、<b>W</b> 跳跃、<b>S</b> 下蹲、<b>I</b> 防御，<b>J / K / L</b> 依次是轻击、重击、踢击。</p><p><b>2P</b> 用 <b>方向键</b> 移动、跳跃和下蹲，<b>0</b> 防御，<b>1 / 2 / 3</b> 依次是轻击、重击、踢击。数字键和小键盘都可用。</p><p>按住防御键站防，加下方向则蹲防。轻击两种姿势都能挡，头顶重击和跳跃攻击要站防，下段扫踢要蹲防。雏菜的破防连招收尾会穿过两种防御。</p><p>出招表的方向以角色面向为准。<b>Esc</b> 暂停或继续，<b>R</b> 重开。</p></dialog>
+  <dialog id="help-dialog">
+    <div class="dialog-head"><h2>玩法说明</h2><button id="help-close" type="button" aria-label="关闭">×</button></div>
+    <p>街机与本地 1v1 都是三局两胜，每局 60 秒。街机可自由选择 CPU 对手，本地模式由两位玩家分别选角。木桩练习不限时，对手固定在原地，体力耗尽后回满。</p>
+    <p><b>1P</b> 用 <b>A / D</b> 移动、<b>W</b> 跳跃、<b>S</b> 下蹲、<b>I</b> 防御，<b>J / K / L</b> 依次是轻击、重击、踢击。<b>U / O</b> 分别发动一气和二气必杀。</p>
+    <p><b>2P</b> 用方向键移动、跳跃和下蹲，<b>0</b> 防御，<b>1 / 2 / 3</b> 依次是轻击、重击、踢击。<b>4 / 5</b> 分别发动一气和二气必杀。数字键和小键盘都可用。</p>
+    <p>普通招式和连招打中对手时积累斗气，受击也会积累。格挡时双方获得少量斗气。斗气最多两格，并保留到下一回合。站在地面且能行动时可发动必杀，挥空仍会消耗斗气。</p>
+    <p>按住防御键站防，加下方向则蹲防。轻击两种姿势都能挡，头顶重击和跳跃攻击要站防，下段扫踢要蹲防。雏菜的「盛夏重拍」收尾会穿过两种防御。</p>
+    <p>出招表的方向以角色面向为准。<b>Esc</b> 暂停或继续，<b>R</b> 重开。</p>
+  </dialog>
 </body>
 </html>

@@ -1,40 +1,67 @@
 (() => {
   'use strict';
-  const W = 900, H = 472, FLOOR = 411, ROUND_TIME = 60;
+  const W = 1120, H = 472, FLOOR = 411, ROUND_TIME = 60;
+  const BAR = 100, MAX_METER = 2 * BAR;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const strike = (at, range, damage, options = {}) => ({at, range, damage, ...options});
   const combo = (name, keys, note, duration, steps, options = {}) => ({name, keys: keys.split(' '), note, duration, steps, ...options});
+  const superMove = (name, bars, note, duration, reach, steps, options = {}) => ({name, bars, note, duration, reach, steps, ...options});
   const fighters = [
     {id:'koito', name:'福丸小糸', style:'轻击抢招', color:'#b7a8ff', card:'#54498a', hp:94, speed:283,
       tactic:'轻击出手最快，贴身打短连段，打完及时撤开。',
       attacks:{j:[.065,103,5,.23], k:[.225,121,12,.50], l:[.14,130,8,.37]},
       combos:[
         combo('泡影三连','F J J L','两次贴身轻击后接下段扫踢。',.75,[strike(.10,112,5,{dash:32}),strike(.25,117,6),strike(.44,139,11,{push:48,low:true})]),
-        combo('花沫回旋','D B J K','滑步撤开，再回身打两击。',.88,[strike(.13,0,0,{dash:-62}),strike(.35,113,8,{dash:74}),strike(.55,132,14,{push:66})])]},
+        combo('花沫回旋','D B J K','滑步撤开，再回身打两击。',.88,[strike(.13,0,0,{dash:-62}),strike(.35,113,8,{dash:74}),strike(.55,132,14,{push:66})])],
+      supers:[
+        superMove('水花快步',1,'短距离抢招，滑步贴身打出三记轻击。',.68,177,[
+          strike(.08,112,6,{dash:65}),strike(.22,119,7,{push:10}),strike(.37,134,10,{push:44})]),
+        superMove('踏浪归岸',2,'先小步退开，再折返扫低，接一记头顶踢。',1.05,195,[
+          strike(.08,0,0,{dash:-78}),strike(.32,127,10,{dash:160,low:true,push:11}),
+          strike(.52,148,13,{dash:32,overhead:true,pose:'l',push:18}),strike(.71,140,13,{dash:18,push:69})])]},
     {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:100, speed:241,
       tactic:'踢击距离最远，拉开身位后用水波逼对手防御。',
       attacks:{j:[.11,113,7,.31], k:[.27,144,13,.56], l:[.16,178,10,.43]},
       combos:[
         combo('折光潮汐','D F J K','连发两道水波，适合中远距离。',.89,[strike(.18,0,8,{wave:575}),strike(.47,0,13,{wave:660,push:44})]),
-        combo('回涌水线','F L J L','滑步踢接一道低位水波。',.82,[strike(.15,167,9,{dash:49}),strike(.40,0,12,{wave:620,push:54,low:true})])]},
+        combo('回涌水线','F L J L','滑步踢接一道低位水波。',.82,[strike(.15,167,9,{dash:49}),strike(.40,0,12,{wave:620,push:54,low:true})])],
+      supers:[
+        superMove('远汐',1,'甩出一道快浪，把对手推回远处。',.62,900,[
+          strike(.16,0,20,{wave:855,waveHeight:72,push:128,pose:'k'})]),
+        superMove('长夜三潮',2,'依次送出平浪、低潮和高浪，迫使对手换防。',1.32,965,[
+          strike(.24,0,9,{wave:710,waveHeight:67,push:24,pose:'k'}),
+          strike(.49,0,12,{wave:710,low:true,push:26}),
+          strike(.78,0,17,{wave:710,waveHeight:76,overhead:true,push:97})])]},
     {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:108, speed:218, defense:.09,
       tactic:'格挡时削血更少。诱使对手出手，再用反击窗口还击。',
       attacks:{j:[.11,107,7,.30], k:[.20,139,15,.54], l:[.17,150,9,.44]},
       combos:[
-        combo('镜海返照','B I J K','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:true}),
-        combo('退潮弧光','D B K L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})])]},
+        combo('镜海返照','B I J K','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53}),
+        combo('退潮弧光','D B K L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})])],
+      supers:[
+        superMove('折镜反手',1,'短暂招架，接住一击才会近身反打。',.65,190,[
+          strike(.29,148,23,{dash:38,pose:'k',push:88})],{parry:.29,counterOnly:true}),
+        superMove('无声返潮',2,'延长招架窗口。成功后挥出镜浪，近身会多中一击。',1.19,900,[
+          strike(.55,155,13,{pose:'k',push:18}),strike(.72,0,26,{wave:825,waveHeight:70,push:115,pose:'k'})],
+          {parry:.55,counterOnly:true})]},
     {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:104, speed:249,
       tactic:'打近身逼对手守，突进能扛一次攻击，重击收尾可破防。',
       attacks:{j:[.13,111,8,.34], k:[.28,139,17,.62], l:[.17,151,11,.40]},
       combos:[
         combo('浪尖节拍','D F L J','带一次霸体的突进，接两段贴身压制。',.90,[strike(.18,133,9,{dash:120}),strike(.36,132,8,{dash:25}),strike(.59,144,12,{push:63})],{armor:1}),
-        combo('盛夏重拍','F J K K','轻击贴近后接下砸，最后一击可破防。',1.00,[strike(.13,111,7,{dash:43}),strike(.39,131,9,{dash:18,overhead:true}),strike(.64,147,16,{overhead:true,unblockable:true,push:74})])]}
+        combo('盛夏重拍','F J K K','轻击贴近后接下砸，最后一击可破防。',1.00,[strike(.13,111,7,{dash:43}),strike(.39,131,9,{dash:18,overhead:true}),strike(.64,147,16,{overhead:true,unblockable:true,push:74})])],
+      supers:[
+        superMove('晴空重拍',1,'扛住一次命中后仍能向前下砸，蹲防挡不住。',.80,304,[
+          strike(.24,142,23,{dash:162,overhead:true,push:84})],{armor:1}),
+        superMove('盛夏踩点',2,'带两次霸体突进，连续踩出下段、轻击和头顶重拍。',1.17,330,[
+          strike(.25,141,10,{dash:190,low:true,push:12}),strike(.43,136,9,{dash:24,push:12}),
+          strike(.62,153,22,{dash:28,overhead:true,push:130})],{armor:2})]}
   ];
   const basicNames = {j:'轻击', k:'重击', l:'踢击'};
   const inputLabels = {D:'↓', F:'→', B:'←', I:'I', J:'J', K:'K', L:'L'};
   const secondInputLabels = {...inputLabels,I:'0',J:'1',K:'2',L:'3'};
-  const firstKeys = {KeyA:'a',KeyD:'d',KeyW:'w',KeyS:'s',KeyI:'i',KeyJ:'j',KeyK:'k',KeyL:'l'};
-  const secondKeys = {ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Digit0:'i',Digit1:'j',Digit2:'k',Digit3:'l',Numpad0:'i',Numpad1:'j',Numpad2:'k',Numpad3:'l'};
+  const firstKeys = {KeyA:'a',KeyD:'d',KeyW:'w',KeyS:'s',KeyI:'i',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',KeyO:'o'};
+  const secondKeys = {ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Digit0:'i',Digit1:'j',Digit2:'k',Digit3:'l',Digit4:'u',Digit5:'o',Numpad0:'i',Numpad1:'j',Numpad2:'k',Numpad3:'l',Numpad4:'u',Numpad5:'o'};
   const cpuNames = ['j','k','l'];
   const hitLevel = step => step.low ? 'low' : step.overhead ? 'overhead' : 'ordinary';
 
@@ -46,10 +73,11 @@
       this.state = 'ready';
       this.roundSetup();
     }
-    roundSetup() {
+    roundSetup(meters=[0,0]) {
       this.time = ROUND_TIME;
       this.elapsed = 0;
-      this.fighters = [this.makeFighter(this.player,255,1),this.makeFighter(this.rival,645,-1)];
+      this.fighters = [this.makeFighter(this.player,W/2-195,1),this.makeFighter(this.rival,W/2+195,-1)];
+      this.fighters.forEach((fighter,index)=>{fighter.meter=meters[index];});
       this.inputs = this.fighters.map(()=>({keys:new Set(),history:[],hitCount:0,lastHit:-5}));
       this.waves = [];
       this.cpuWait = .50;
@@ -63,7 +91,8 @@
     }
     start() {
       if (this.state === 'complete') {this.wins = [0,0];this.round = 1;}
-      if (['ready','between','complete'].includes(this.state)) this.roundSetup();
+      if (this.state === 'between') this.roundSetup(this.fighters.map(fighter=>fighter.meter));
+      else if (this.state === 'ready' || this.state === 'complete') this.roundSetup();
       this.state = 'active';
       this.emit('start');
     }
@@ -81,6 +110,10 @@
       const player = this.fighters[index];
       input.keys.add(key);
       if (player.stun > 0) return;
+      if (key === 'u' || key === 'o') {
+        this.startSuper(player, key==='u'?0:1);
+        return;
+      }
       if (key === 'w' && player.y === 0 && !player.attack) {player.vy = 545;player.y = 0.1;}
       const command = key === 'a' || key === 'd' ? ((key === 'd') === (player.face === 1) ? 'F' : 'B') : key === 's' ? 'D' : ['i','j','k','l'].includes(key) ? key.toUpperCase() : '';
       if (command) {
@@ -106,7 +139,23 @@
       fighter.guard = false;
       fighter.crouch = false;
       fighter.attack = {move,special,age:0,index:0,armor:move.armor||0,parried:false,face:fighter.face};
-      if (special) this.emit('combo',{fighter,name:move.name});
+      if (move.bars) this.emit('super',{fighter,move});
+      else if (special) this.emit('combo',{fighter,name:move.name});
+    }
+    startSuper(fighter,index) {
+      if (fighter.attack || fighter.stun > 0 || fighter.y > 0) return false;
+      const move = fighter.data.supers[index];
+      const cost = move.bars * BAR;
+      if (fighter.meter < cost) {
+        if (fighter===this.fighters[0] || this.mode==='local') this.emit('meter-low',{bars:move.bars});
+        return false;
+      }
+      const input = this.inputs[this.fighters.indexOf(fighter)];
+      input.history = [];
+      input.hitCount = 0;
+      fighter.meter -= cost;
+      this.startAttack(fighter,move,true);
+      return true;
     }
     moveFighter(fighter,speed,dt) {
       const next = clamp(fighter.x + speed*dt,44,W-44);
@@ -181,6 +230,14 @@
       const gap = Math.abs(rival.x-player.x);
       const wave = this.waves.find(w => w.owner===player && Math.abs(w.x-rival.x)<133);
       const incoming = wave?.hit || (gap < 185 && player.attack?.move.steps[player.attack.index]);
+      const superIndex = rival.meter>=MAX_METER ? 1 : 0;
+      const superMove = rival.data.supers[superIndex];
+      const superRange = superMove.counterOnly ? incoming : gap<=superMove.reach;
+      if (this.cpuWait<=0 && this.cpuGuard===0 && rival.meter>=BAR && superRange &&
+          this.random()<(superIndex===1?.67:.23) && this.startSuper(rival,superIndex)) {
+        this.cpuWait = superMove.duration+.32;
+        return;
+      }
       if (this.cpuWait<=0 && incoming && this.random() < (rival.data.id==='madoka'?.64:.31)) {
         this.cpuGuard = .34;
         this.cpuWait = .38;
@@ -215,6 +272,7 @@
       const steps = active.move.steps;
       while (active.index<steps.length && active.age>=steps[active.index].at) {
         const step = steps[active.index++];
+        if (active.move.counterOnly && !active.parried) continue;
         if (step.dash) {
           const gap = (target.x-owner.x)*active.face;
           const dash = step.dash>0 && gap>=0 ? Math.min(step.dash,Math.max(0,gap-42)) : step.dash;
@@ -223,9 +281,10 @@
         const delta = (target.x-owner.x)*active.face;
         if (step.damage === 0) continue;
         this.emit('swing',{fighter:owner,kind:active.move.kind||'special'});
-        const damage = step.damage + (active.parried?7:0);
-        if (step.wave) this.waves.push({owner,target,x:owner.x+active.face*40,y:step.low?28:owner.y+106, speed:step.wave*active.face,hit:{...step,damage}});
-        else if (delta >= -24 && delta <= step.range + (active.parried?48:0) && Math.abs(owner.y-target.y)<96) this.resolveHit(contacts,owner,target,{...step,damage},active.face);
+        const damage = step.damage + (active.parried && !active.move.bars?7:0);
+        const hit = {...step,damage,superBars:active.move.bars||0};
+        if (step.wave) this.waves.push({owner,target,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,hit});
+        else if (delta >= -24 && delta <= step.range + (active.parried?48:0) && Math.abs(owner.y-target.y)<96) this.resolveHit(contacts,owner,target,hit,active.face);
       }
       if (active.age >= active.move.duration) owner.attack = null;
     }
@@ -243,10 +302,12 @@
     land(owner,target,step,face) {
       if (target.hp<=0) return;
       const defender = target.attack;
-      if (defender?.move.parry && defender.age<.53 && !defender.parried) {
+      if (defender?.move.parry && defender.age<defender.move.parry && !defender.parried) {
         defender.parried = true;
-        defender.age = .51;
-        if (Math.abs(owner.x-target.x)<238) target.x = clamp(owner.x+face*112,44,W-44);
+        defender.age = defender.move.parry-.02;
+        defender.face = Math.sign(owner.x-target.x) || target.face;
+        if (Math.abs(owner.x-target.x)<238 && this.mode!=='training') target.x = clamp(owner.x-defender.face*112,44,W-44);
+        target.meter = Math.min(MAX_METER,target.meter+10);
         this.emit('parry',{fighter:target});
         return;
       }
@@ -256,6 +317,10 @@
       const attemptedGuard = target.guard;
       const damage = blocked ? step.damage*(target.data.defense || .24) : step.damage;
       target.hp = Math.max(0,target.hp-damage);
+      if (!step.superBars) {
+        owner.meter = Math.min(MAX_METER,owner.meter+(blocked?3+Math.round(step.damage*.24):5+Math.round(step.damage*.78)));
+      }
+      target.meter = Math.min(MAX_METER,target.meter+(blocked?2+Math.round(step.damage*.25):4+Math.round(step.damage*.53)));
       target.flash = blocked?.10:.17;
       if (!blocked && defender?.armor > 0) defender.armor--;
       else if (!blocked) {
@@ -291,12 +356,12 @@
   const canvas = $('battle'), ctx = canvas.getContext('2d');
   const animation = window.AquaAnimation;
   const selected = [1,2];
-  let picking = 0, mode = 'versus', match, muted = false, audio, previous = 0;
-  let feedbackUntil = 0, shake = 0, particles = [];
+  let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
+  let feedbackUntil = 0, superUntil = 0, shake = 0, particles = [];
 
   function tone(event) {
     if (muted || !audio || audio.state !== 'running') return;
-    const notes = {start:[340,570],combo:[290,650],hit:[155,54],block:[320,173],parry:[550,880],result:[450,190]};
+    const notes = {start:[340,570],combo:[290,650],super:[185,935],hit:[155,54],block:[320,173],parry:[550,880],result:[450,190]};
     const pair = notes[event];
     if (!pair) return;
     const oscillator = audio.createOscillator(), gain = audio.createGain(), time = audio.currentTime;
@@ -321,6 +386,17 @@
   }
   function handleEvent(type,event) {
     tone(type);
+    if (type==='meter-low') notify(`需要 ${event.bars} 格斗气`,800);
+    if (type==='super') {
+      const {fighter,move} = event;
+      const side = fighter===match.fighters[0] ? '1P' : mode==='local' ? '2P' : 'CPU';
+      const callout = $('super-callout');
+      callout.style.setProperty('--super-color',fighter.data.color);
+      callout.textContent = `${side} · ${move.bars} 气 · ${move.name}`;
+      superUntil = performance.now()+1350;
+      shake = move.bars===2 ? 9 : 4;
+      burst(fighter.x,FLOOR-110,fighter.data.color,move.bars===2?36:20,2);
+    }
     if (type==='combo') {
       const index = match.fighters.indexOf(event.fighter);
       if (mode==='local') notify(`${index+1}P · ${event.name}`);
@@ -355,34 +431,39 @@
     $('start').textContent = button;
     $('overlay').hidden = false;
     $('pause').hidden = true;
+    $('change-opponent').hidden = mode!=='versus' || match.state!=='ready';
   }
   function reset() {
     const local = mode==='local';
-    const rival = local ? selected[1] : (selected[0]+1)%fighters.length;
+    const rival = local ? selected[1] : mode==='versus' ? selectedCpu : (selected[0]+1)%fighters.length;
     match = new Match({mode,player:selected[0],rival,emit:handleEvent});
     match.dummyGuard = $('dummy-guard').value;
     $('dummy-settings').hidden = mode!=='training';
     particles = [];
     clearHeldKeys();
     for (const choice of ['versus','local','training']) $(choice).setAttribute('aria-pressed',mode===choice);
-    for (const id of ['first-guide-label','second-guide','second-touch','pick-player']) $(id).hidden = !local;
-    $('roster-state').hidden = local;
+    for (const id of ['first-guide-label','second-guide','second-touch']) $(id).hidden = !local;
+    $('pick-player').hidden = mode==='training';
+    $('pick-2p').textContent = local?'2P 选角':'选择对手';
+    $('roster-state').hidden = mode!=='training';
     $('stage').closest('.game').classList.toggle('local-game',local);
     $('player-name').textContent = match.fighters[0].data.name;
     $('rival-name').textContent = match.fighters[1].data.name;
     $('rival-name').nextElementSibling.textContent = local?'2P':mode==='training'?'DUMMY':'CPU';
     refreshSelection();
     $('feedback').textContent = '';
+    $('super-callout').textContent = '';
     const caption = local?'LOCAL VERSUS':mode==='training'?'TRAINING DUMMY':'NOCTCHILL DUEL';
     const startLabel = local?'开始 1v1':mode==='training'?'开始练习':'开始对战';
     showOverlay('准备就绪',caption,startLabel);
   }
   function refreshSelection() {
     const local = mode==='local';
-    const viewing = local?picking:0;
-    const fighter = fighters[selected[viewing]];
+    const viewing = mode==='training'?0:picking;
+    const picked = viewing===0 ? selected[0] : match.rival;
+    const fighter = fighters[picked];
     const labels = viewing===1 ? secondInputLabels : inputLabels;
-    $('command-owner').textContent = local?`${viewing+1}P COMMANDS`:'COMMAND LIST';
+    $('command-owner').textContent = viewing===1 ? local?'2P':'CPU' : '1P';
     $('pick-1p').setAttribute('aria-pressed',viewing===0);
     $('pick-2p').setAttribute('aria-pressed',viewing===1);
     $('style').textContent = fighter.style;
@@ -390,9 +471,11 @@
     $('character').textContent = fighter.name;
     $('tactic').textContent = fighter.tactic;
     $('profile-picture').src = animation.portrait(fighter.id);
-    $('commands').innerHTML = fighter.combos.map((move,i)=>`<div class="command"><div class="command-name"><span class="command-number">0${i+1}</span>${move.name}</div><div class="command-input">${move.keys.map(key=>`<kbd class="${'JKL'.includes(key)?'bright':''}">${labels[key]}</kbd>`).join('<span aria-hidden="true">·</span>')}</div><p>${move.note}</p></div>`).join('');
+    const combos = fighter.combos.map(move=>`<div class="command"><div class="command-name">${move.name}</div><div class="command-input">${move.keys.map(key=>`<kbd class="${'JKL'.includes(key)?'bright':''}">${labels[key]}</kbd>`).join('<span aria-hidden="true">·</span>')}</div><p>${move.note}</p></div>`);
+    const supers = fighter.supers.map((move,index)=>`<div class="command super-command"><div class="command-name"><span class="super-cost">${move.bars} 气</span>${move.name}</div>${viewing===1&&!local?'':`<kbd class="meter-key">${labels===secondInputLabels?index+4:['U','O'][index]}</kbd>`}<p>${move.note}</p></div>`);
+    $('commands').innerHTML = combos.concat(supers).join('');
     for (const [index,button] of [...$('roster-cards').children].entries()) {
-      button.setAttribute('aria-pressed',index===selected[viewing]);
+      button.setAttribute('aria-pressed',index===picked);
       button.classList.toggle('first-pick',index===selected[0]);
       button.classList.toggle('rival',index===match.rival);
       const owners = [];
@@ -426,14 +509,67 @@
     $('clock').textContent = mode==='training'?'∞':String(Math.ceil(match.time)).padStart(2,'0');
     $('round-label').textContent = mode==='training'?'TRAINING':`ROUND ${match.state==='between'?match.round-1:match.round}`;
     ['player-rounds','rival-rounds'].forEach((id,index)=>[...$(id).children].forEach((pip,i)=>pip.classList.toggle('won',i<match.wins[index])));
+    for (const [index,id] of ['player-meter','rival-meter'].entries()) {
+      const meter = $(id), charge = match.fighters[index].meter;
+      if (Number(meter.getAttribute('aria-valuenow'))===charge) continue;
+      meter.setAttribute('aria-valuenow',charge);
+      meter.setAttribute('aria-valuetext',`${Math.floor(charge/BAR)} 格已满，剩余 ${charge%BAR}%`);
+      [...meter.children].forEach((bar,i)=>{
+        const fill = clamp(charge-i*BAR,0,BAR);
+        bar.style.setProperty('--fill',`${fill}%`);
+        bar.classList.toggle('charged',fill===BAR);
+      });
+    }
     for (const [index,id] of ['hitcount','hitcount-2p'].entries()) {
       const input = match.inputs[index];
       $(id).textContent = (index===0 || mode==='local') && input.hitCount>=2 && match.elapsed-input.lastHit<.95 && match.state==='active' ? `${input.hitCount} HITS` : '';
     }
     if (feedbackUntil<performance.now() && $('feedback').textContent) $('feedback').textContent = '';
+    if (superUntil<performance.now() && $('super-callout').textContent) $('super-callout').textContent = '';
   }
   function ellipse(x,y,rx,ry,color) {
     ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  }
+  function drawSuper(fighter,attack,x,foot,facing) {
+    const power = attack.move.bars;
+    const phase = clamp(attack.age/attack.move.duration,0,1);
+    ctx.save();
+    ctx.translate(x,foot-94);
+    ctx.scale(facing,1);
+    ctx.strokeStyle = fighter.data.color;
+    ctx.shadowColor = fighter.data.color;
+    ctx.shadowBlur = 18;
+    ctx.globalAlpha = (1-phase)*.79;
+    ctx.lineWidth = power===2?4:2;
+    for (let i=0;i<power+2;i++) {
+      const shift = (phase+i*.18)%1;
+      ctx.beginPath();
+      switch (fighter.data.id) {
+        case 'koito':
+          ctx.arc(shift*146-65,-i*24,9+shift*27,0,Math.PI*2);
+          break;
+        case 'toru':
+          ctx.ellipse(36+shift*155,32+i*13,47+shift*40,15+i*3,-.14,0,Math.PI*1.52);
+          break;
+        case 'madoka': {
+          const radius = 38+shift*69;
+          ctx.moveTo(23,-radius);
+          ctx.lineTo(23+radius*.65,0);
+          ctx.lineTo(23,radius);
+          ctx.lineTo(23-radius*.65,0);
+          ctx.closePath();
+          break;
+        }
+        default: {
+          const angle = (i-1.4)*.64+phase;
+          const radius = 40+shift*95;
+          ctx.moveTo(Math.cos(angle)*34,Math.sin(angle)*22);
+          ctx.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius*.73);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   function drawFighter(fighter,now) {
     const {data,attack,guard,crouch,flash,y,x} = fighter;
@@ -441,9 +577,10 @@
     const step = attack?.move.steps.reduce((best,next)=>Math.abs(next.at-attack.age)<Math.abs(best.at-attack.age)?next:best);
     const at = step?.at || 0;
     const motion = attack ? Math.max(0,1-Math.abs(attack.age-at)/.17) : 0;
-    const kind = attack?.move.kind || (step?.low?'l':step?.overhead?'k':'j');
+    const kind = step?.pose || attack?.move.kind || (step?.low?'l':step?.overhead?'k':'j');
     const foot = FLOOR-y;
     ellipse(x,FLOOR+3,57-y*.10,9-y*.027,'#09081d9e');
+    if (attack?.move.bars) drawSuper(fighter,attack,x,foot,facing);
     ctx.save();
     ctx.translate(x,foot);
     ctx.scale(facing,1);
@@ -458,7 +595,7 @@
       ctx.beginPath();ctx.ellipse(x,FLOOR+1,55,8,0,0,Math.PI);ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,FLOOR+4,66+Math.sin(now*.004)*6,10,0,.24,Math.PI-.24);ctx.globalAlpha=.25;ctx.stroke();ctx.restore();
     }
-    if (attack && motion>.23) {
+    if (attack && motion>.23 && (!attack.move.counterOnly || attack.parried)) {
       const low = kind==='l';
       ctx.save();
       ctx.translate(x+facing*36,foot-(low?48:kind==='k'?155:125));ctx.scale(facing,1);ctx.rotate(low?.08:kind==='k'?.64:-.27);
@@ -469,7 +606,7 @@
       ctx.lineWidth = 2;ctx.strokeStyle='#f3fbff';ctx.beginPath();ctx.ellipse(12,-2,low?82:66,low?29:46,0,-1.10,1.1);ctx.stroke();
       ctx.restore();
     }
-    if (guard || attack?.move.parry && attack.age < .53) {
+    if (guard || attack?.move.parry && attack.age < attack.move.parry) {
       ctx.save();ctx.strokeStyle=attack?.move.parry?'#ffb7d9':'#8fe9ff';ctx.globalAlpha=.79;ctx.shadowBlur=16;ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=3;
       ctx.beginPath();ctx.ellipse(x+facing*26,foot-(crouch?63:108),crouch?59:48,crouch?65:108,0,facing===1?-1.22:1.94,facing===1?1.22:4.34);ctx.stroke();ctx.restore();
     }
@@ -488,7 +625,8 @@
     for (const fighter of match.fighters) drawFighter(fighter,now);
     for (const wave of match.waves) {
       ctx.save();ctx.translate(wave.x,FLOOR-wave.y);ctx.scale(Math.sign(wave.speed),1);ctx.shadowBlur=19;ctx.shadowColor=wave.owner.data.color;
-      ellipse(-8,0,32,10,wave.owner.data.color);ellipse(5,0,20,4,'#edfcff');ctx.restore();
+      const size = 1+wave.hit.superBars*.29;
+      ellipse(-8,0,32*size,10*size,wave.owner.data.color);ellipse(5,0,20*size,4*size,'#edfcff');ctx.restore();
     }
     particles = particles.filter(p=>{
       p.lifetime -= dt;
@@ -509,14 +647,26 @@
   }
   $('roster-cards').innerHTML = fighters.map(fighter=>`<button type="button" class="fighter-card" style="--card-color:${fighter.card}" aria-pressed="false"><img src="${animation.portrait(fighter.id)}" alt=""><span class="pick-marker" aria-hidden="true"></span><span class="card-copy"><span>${fighter.style}</span><strong>${fighter.name}</strong></span></button>`).join('');
   [...$('roster-cards').children].forEach((btn,i)=>btn.addEventListener('click',()=>{
-    const slot = mode==='local'?picking:0;
-    if (i!==selected[slot]) {selected[slot]=i;reset();}
+    if (picking===1 && mode==='versus') {
+      if (i===selectedCpu) return;
+      selectedCpu=i;
+    } else {
+      const slot = mode==='local'?picking:0;
+      if (i===selected[slot]) return;
+      selected[slot]=i;
+    }
+    reset();
   }));
   for (const [index,id] of ['pick-1p','pick-2p'].entries()) $(id).addEventListener('click',()=>{
     picking=index;
     refreshSelection();
   });
   $('start').addEventListener('click',start);
+  $('change-opponent').addEventListener('click',()=>{
+    picking=1;
+    refreshSelection();
+    $('pick-2p').focus();
+  });
   $('pause').addEventListener('click',pause);
   for (const choice of ['versus','local','training']) $(choice).addEventListener('click',()=>{
     if (mode===choice) return;

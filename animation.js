@@ -28,7 +28,8 @@
     if (fighter.guard) return fighter.crouch ? Frame.crouchGuard : Frame.standGuard;
     if (fighter.attack) {
       const active = fighter.attack;
-      if (active.move.parry && active.age<.53) return Frame.standGuard;
+      if (active.move.parry && active.age<active.move.parry) return Frame.standGuard;
+      if (active.move.counterOnly && !active.parried) return Frame.idle;
       if (step && !step.damage) return Frame.step;
       const before = active.age < (step?.at||0);
       if (kind==='k') return before ? Frame.windup : Frame.smash;
@@ -95,8 +96,10 @@
     const baseFrames = window.AquaFrames[id], sequenceData = window.AquaSequences?.[id];
     if (!base.naturalWidth || !baseFrames) return;
     const canSequence = sequence.naturalWidth && sequenceData;
-    const parrying = fighter.attack?.move.parry && fighter.attack.age<.53;
-    const attacking = !frame.victory && fighter.stun===0 && fighter.attack && frame.step?.damage && !parrying;
+    const active = fighter.attack;
+    const parrying = active?.move.parry && active.age<active.move.parry;
+    const counterFailed = active?.move.counterOnly && !active.parried;
+    const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed;
     const drawing = canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
     const useSequence = canSequence && drawing.sequence;
     const index = drawing.sequence && !canSequence ? basicPose(fighter,frame) : drawing.index;
