@@ -28,6 +28,7 @@
     if (fighter.guard) return fighter.crouch ? Frame.crouchGuard : Frame.standGuard;
     if (fighter.attack) {
       const active = fighter.attack;
+      if (active.move.airDash && active.age<active.move.airDash.duration) return Frame.jump;
       if (active.move.parry && active.age<active.move.parry) return Frame.standGuard;
       if (active.move.counterOnly && !active.parried) return Frame.idle;
       if (step && !step.damage) return Frame.step;
@@ -83,6 +84,10 @@
       const backwards = fighter.walkDirection!==fighter.face;
       return {sequence:true,index:12+(backwards?(4-step)%4:step),foot:-Math.sin(phase*Math.PI*2)*style.walkRise,shift:0};
     }
+    if (fighter.attack?.move.airDash && fighter.attack.age<fighter.attack.move.airDash.duration) {
+      const progress = fighter.attack.age/fighter.attack.move.airDash.duration;
+      return {index:Frame.jump,foot:-6,shift:4+progress*8,tilt:-.10-progress*.12,stretch:1};
+    }
     const previous = transitions.get(fighter);
     const unchanged = previous?.pose===pose;
     const at = unchanged ? previous.at : frame.time;
@@ -108,7 +113,8 @@
     const active = fighter.attack;
     const parrying = active?.move.parry && active.age<active.move.parry;
     const counterFailed = active?.move.counterOnly && !active.parried;
-    const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed;
+    const dashing = active?.move.airDash && active.age<active.move.airDash.duration;
+    const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed && !dashing;
     const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
     const drawing = isSuper ? superFrame(fighter) : canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
     const useSequence = canSequence && drawing.sequence;

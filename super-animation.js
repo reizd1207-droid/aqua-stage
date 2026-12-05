@@ -20,8 +20,9 @@
        [.78,'k2',29,-9,-.22,1.05],[.95,'k3',10,0,-.08,1],[1.24,'idle',0,0,0,1]]
     ],
     madoka: [
-      [[0,'idle',0,0,0,1],[.07,'standGuard',-10,0,.085,.98],[.26,'standGuard',-13,0,.09,.98],
-       [.29,'k2',19,0,-.13,1.01],[.36,'k3',10,0,-.045,1],[.55,'idle',0,0,0,1]],
+      [[0,'idle',0,0,0,1],[.07,'step',-8,-2,.07,.98],[.115,'j1',5,-5,-.14,.99],
+       [.15,'j2',22,-4,-.16,1.02],[.25,'k1',-8,-3,.08,1],[.34,'k2',26,0,-.20,1.04],
+       [.45,'k3',13,0,-.06,1],[.67,'idle',0,0,0,1]],
       [[0,'idle',0,0,0,1],[.09,'standGuard',-10,0,.05,1],[.51,'standGuard',-17,0,.11,.96],
        [.55,'k2',18,0,-.1,1.02],[.64,'step',-13,-2,.07,.98],[.72,'k2',25,-3,-.17,1.04],
        [.85,'k3',10,0,-.04,1],[1.10,'idle',0,0,0,1]]
@@ -134,6 +135,25 @@
       ctx.stroke();
     }
   }
+  function prismCut(ctx,age,steps) {
+    for (const [index,step] of steps.entries()) {
+      const power = pulse(age,step.at,.25);
+      if (!power) continue;
+      const x = 57+index*19, y = -116-index*47;
+      ctx.globalAlpha = power*.86;
+      ctx.lineWidth = 2.4+index;
+      for (let layer=0;layer<3;layer++) {
+        const shift=layer*12;
+        ctx.beginPath();
+        ctx.moveTo(x-45+shift,y+28+shift*.6);
+        ctx.lineTo(x+8+shift,y-40+shift*.7);
+        ctx.lineTo(x+69+shift,y+index*56-shift);
+        ctx.stroke();
+      }
+      diamond(ctx,x+56,y+index*44,15+power*8,17+power*11);ctx.stroke();
+      glint(ctx,x+65,y-19+index*32,6+power*5);
+    }
+  }
   function sunlight(ctx,age,bars,steps) {
     const index = steps.findIndex(step=>age<step.at+.2);
     if (index<0) return;
@@ -159,7 +179,10 @@
     ctx.strokeStyle = light;ctx.shadowColor = color;ctx.shadowBlur = 12;
     if (id==='koito') skip(ctx,age,move.bars,move.steps);
     if (id==='toru') tide(ctx,age,move.bars,move.steps);
-    if (id==='madoka') mirror(ctx,age,move.bars,move,parried);
+    if (id==='madoka') {
+      if (move.counterOnly) mirror(ctx,age,move.bars,move,parried);
+      else prismCut(ctx,age,move.steps);
+    }
     if (id==='hinana') sunlight(ctx,age,move.bars,move.steps);
     ctx.restore();
   }
