@@ -4,14 +4,34 @@
   const JUMP_SPEED = 620, GRAVITY = 1100, AERIAL_LIMIT = 225;
   const FRAME_TIME = 1/60, THROW_RECOVERY = .45, TECH_WINDOW = .17;
   const QUICK_ULTIMATE_DAMAGE = .8;
-  const inStrikeRange = (distance,range) => distance>=-24 && distance<=range;
+  const EDGE = 44, BODY_GAP = 54;
+  const HIT_REACH_PAD = 6, HIT_HEIGHT_PAD = 24, WAVE_HALF_WIDTH = 39;
+  const inStrikeRange = (distance,range) => distance>=-24-HIT_REACH_PAD && distance<=range+HIT_REACH_PAD;
   const FALL_TIME = .24, KNOCKDOWN_TIME = 1.62, GET_UP_TIME = .25, WAKE_THROW_PROTECTION = .18;
   const BAR = 100, STANDARD_METER = 2 * BAR, MAX_METER = 3 * BAR;
-  const WALK_SCALE = .7, MOVE_SPEED_SCALE = .9, DASH_TIME = .22, DASH_WINDOW = .25;
+  const WALK_SCALE = .7, MOVE_SPEED_SCALE = .9, DASH_TIME = .32, DASH_WINDOW = .25;
   const SUPER_KEYS = ['u','o','p'];
-  const FULL_GUARD_DRAIN = 24, METER_GAIN = 1.25, SUPER_DAMAGE = .8;
+  const FULL_GUARD_DRAIN = 24, METER_GAIN = 1.5, SUPER_DAMAGE = .8, THROW_DAMAGE = 16;
   const ULTIMATE_DAMAGE_SCALE = 1.2;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const bodyTop = fighter=>fighter.y+(fighter.down?52:fighter.crouch?115:150);
+  const bodiesOverlap = (a,b)=>a.y<bodyTop(b) && b.y<bodyTop(a);
+  function strikeHeightOverlaps(step,owner,target,antiAir) {
+    if (antiAir && target.y<=0) return false;
+    const height=target.y-owner.y;
+    if (step.airRange) return height>=step.airRange[0]-HIT_HEIGHT_PAD && height<=step.airRange[1]+HIT_HEIGHT_PAD;
+    return Math.abs(height)<96+HIT_HEIGHT_PAD;
+  }
+  function waveHeightOverlaps(target,height) {
+    return height>=target.y+(target.crouch?3:7) && height<=target.y+(target.crouch?110:232);
+  }
+  function receiveDamage(fighter,damage) {
+    const health=fighter.hp/fighter.data.hp;
+    const reduction=.7*clamp((.50-health)/.40,0,1);
+    const dealt=damage*(1-reduction);
+    fighter.hp=Math.max(0,fighter.hp-dealt);
+    return dealt;
+  }
   const horizontal = keys=>Number(keys.has('d'))-Number(keys.has('a'));
   const meterTotal = fighter=>fighter.meter+fighter.reserve;
   function gainMeter(fighter,base) {
@@ -35,7 +55,7 @@
   const fighters = [
     {id:'koito', name:'福丸小糸', style:'轻击抢招', color:'#b7a8ff', card:'#54498a', hp:149, speed:284, airSpeed:1.16, jumpSpeed:645,
       tactic:'用轻击抢近身，跳起后快速调整方向，也能用空中突进缩短距离。',
-      throw:{name:'借步带倒',damage:14,distance:67,duration:.37},
+      throw:{name:'借步带倒',distance:67,duration:.37},
       attacks:{j:[.075,108,6,.27], k:[.215,129,13,.48], l:[.16,138,9,.52]},
       combos:[
         combo('泡影三连','2 3 6 J','两次贴身轻击后接下段扫踢，命中可扫倒对手。',.75,[strike(.12,116,6,{dash:39}),strike(.25,126,7),strike(.44,146,11,{push:48,low:true,knockdown:true})]),
@@ -56,7 +76,7 @@
           {duration:2.12,hits:[[.65,.06],[.99,.07],[1.47,.10]],push:74,launch:185})]},
     {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:152, speed:245,
       tactic:'踢击距离最远，拉开身位后用水波逼对手防御。',
-      throw:{name:'回潮摆投',damage:15,distance:72,duration:.42,reverse:true},
+      throw:{name:'回潮摆投',distance:72,duration:.42,reverse:true},
       attacks:{j:[.09,122,8,.285], k:[.235,146,14,.50], l:[.15,191,12,.46]},
       combos:[
         combo('折光潮汐','2 3 6 J','连发两道水波，适合中远距离。',.89,[strike(.18,0,8,{wave:575}),strike(.47,0,13,{wave:660,push:44})]),
@@ -76,12 +96,12 @@
           {duration:2.32,hits:[[.68,.07],[1.12,.08],[1.71,.09]],push:105,down:true})]},
     {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:157, speed:234, defense:.13,
       tactic:'格挡时削血更少。诱使对手出手，再用反击窗口还击。',
-      throw:{name:'折身别摔',damage:16,distance:55,duration:.40},
+      throw:{name:'折身别摔',distance:55,duration:.40},
       attacks:{j:[.11,107,7,.30], k:[.20,139,15,.54], l:[.17,155,10,.48]},
       combos:[
-        combo('镜海返照','4 2 1 J','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53,parryBonus:7}),
-        combo('退潮弧光','2 1 4 L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})]),
-        combo('空镜返身','4 2 1 K','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
+        combo('镜海返照','2 3 6 J','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53,parryBonus:7}),
+        combo('退潮弧光','2 3 6 L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})]),
+        combo('空镜返身','2 3 6 K','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
           strike(.36,145,9,{airRange:[0,210],launch:225,pose:'k',push:16}),
           strike(.55,174,13,{airRange:[0,225],push:103})],{antiAir:true,reach:160,parry:.36,parryAir:true,counterOnly:true})],
       supers:[
@@ -96,7 +116,7 @@
           {duration:2.24,hits:[[.70,.07],[1.05,.08],[1.59,.10]],push:91},{parry:.28})]},
     {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:151, speed:241,
       tactic:'打近身逼对手守，突进能扛一次攻击，重击收尾可破防。',
-      throw:{name:'踏步坐摔',damage:17,distance:82,duration:.44},
+      throw:{name:'踏步坐摔',distance:82,duration:.44},
       attacks:{j:[.13,111,8,.34], k:[.28,139,17,.62], l:[.17,151,11,.47]},
       combos:[
         combo('浪尖节拍','2 3 6 L','突进起手带一次霸体，接两段贴身压制。',.90,[strike(.22,126,7,{dash:69}),strike(.39,132,7,{dash:25}),strike(.59,144,10,{push:63})],{armor:1,armorUntil:.30}),
@@ -120,6 +140,7 @@
     const [jabStartup,jabRange]=fighter.attacks.j;
     fighter.throw.startup=jabStartup+FRAME_TIME;
     fighter.throw.range=jabRange;
+    fighter.throw.damage=THROW_DAMAGE;
   }
   const inputLabels = {'1':'↙','2':'↓','3':'↘','4':'←','6':'→',J:'J',K:'K',L:'L'};
   const secondInputLabels = {...inputLabels,J:'1',K:'2',L:'3'};
@@ -363,10 +384,10 @@
       scene.age+=dt;
       while(scene.index<sequence.hits.length && scene.age>=sequence.hits[scene.index][0]) {
         const [at,fraction]=sequence.hits[scene.index++];
-        const damage=target.data.hp*fraction*ULTIMATE_DAMAGE_SCALE*(move.damageScale??1);
+        const base=target.data.hp*fraction*ULTIMATE_DAMAGE_SCALE*(move.damageScale??1);
         const alive=target.hp>0;
-        target.hp=Math.max(0,target.hp-damage);
-        if (alive) gainMeter(target,4+Math.round(damage*.53));
+        const damage=receiveDamage(target,base);
+        if (alive) gainMeter(target,4+Math.round(base*.53));
         scene.beat=scene.index;
         scene.beatAt=at;
         const input=this.inputs[this.fighters.indexOf(owner)];
@@ -379,7 +400,7 @@
       owner.stun=.12;
       if (sequence.down || target.hp<=0) this.knockDown(target,face,sequence.push);
       else {
-        if (this.mode!=='training'||target===this.fighters[0]) target.x=clamp(target.x+face*sequence.push,44,W-44);
+        if (this.mode!=='training'||target===this.fighters[0]) this.moveTo(target,target.x+face*sequence.push);
         if (sequence.launch) rise(target,sequence.launch);
         target.stun=.25;
       }
@@ -423,8 +444,8 @@
       const {owner,target,face} = this.grapple;
       this.grapple = null;
       const fixedDummy = this.mode==='training' && target===this.fighters[1];
-      owner.x = clamp(owner.x-face*46,44,W-44);
-      if (!fixedDummy) target.x = clamp(target.x+face*46,44,W-44);
+      this.moveTo(owner,owner.x-face*46);
+      if (!fixedDummy) this.moveTo(target,target.x+face*46);
       owner.stun = target.stun = .19;
       this.emit('throw-tech',{owner,fighter:target});
     }
@@ -440,19 +461,21 @@
       if (grab.age<move.duration) return;
       this.grapple = null;
       if (move.reverse) {
-        owner.x = clamp(target.x+face*55,44,W-44);
+        // The throw's scripted side swap clears space before the target falls.
+        owner.x=clamp(target.x+face*BODY_GAP,EDGE,W-EDGE);
+        if (this.mode!=='training'||target===this.fighters[0]) target.x=owner.x-face*BODY_GAP;
       }
-      target.hp = Math.max(0,target.hp-move.damage);
+      const damage=receiveDamage(target,move.damage);
       gainMeter(owner,14);
       gainMeter(target,10);
       target.y = move.reverse?37:21;
       this.knockDown(target,move.reverse?-face:face,move.distance,.80);
       owner.stun = .17;
-      this.emit('throw-hit',{owner,fighter:target,name:move.name,damage:move.damage});
+      this.emit('throw-hit',{owner,fighter:target,name:move.name,damage});
     }
     knockDown(fighter,face,distance,startTilt=0) {
       const fixedDummy=this.mode==='training' && fighter===this.fighters[1];
-      const endX=fixedDummy?fighter.x:clamp(fighter.x+face*distance,44,W-44);
+      const endX=fixedDummy?fighter.x:clamp(fighter.x+face*distance,EDGE,W-EDGE);
       fighter.down = {age:0,fall:FALL_TIME,standAt:KNOCKDOWN_TIME-GET_UP_TIME,total:KNOCKDOWN_TIME,
         face,startX:fighter.x,endX,startY:fighter.y,startTilt};
       fighter.attack = null;
@@ -469,28 +492,54 @@
       const down=fighter.down;
       const falling=down.age<down.fall;
       down.age += dt;
-      const phase = Math.min(1,down.age/down.fall);
-      fighter.x = down.startX+(down.endX-down.startX)*(1-(1-phase)**2);
-      fighter.y = down.startY*(1-phase)+Math.sin(phase*Math.PI)*25;
-      if (phase===1) {
-        fighter.y=0;
-        fighter.airDashUsed=false;
-        if (falling) this.emit('knockdown-land',{fighter});
+      if (falling) {
+        const phase = Math.min(1,down.age/down.fall);
+        fighter.y = down.startY*(1-phase)+Math.sin(phase*Math.PI)*25;
+        this.moveTo(fighter,down.startX+(down.endX-down.startX)*(1-(1-phase)**2));
+        if (phase===1) {
+          fighter.y=0;
+          fighter.airDashUsed=false;
+          this.emit('knockdown-land',{fighter});
+        }
       }
       if (down.age>=down.total) {
         fighter.down=null;
         fighter.wake=WAKE_THROW_PROTECTION;
       }
     }
+    moveTo(fighter,x) {
+      let next=clamp(x,EDGE,W-EDGE);
+      const opponent=this.fighters[fighter===this.fighters[0]?1:0];
+      if (bodiesOverlap(fighter,opponent)) {
+        // Clamp against the side the fighter occupies before moving, even for one-frame lunges.
+        const side=Math.sign(fighter.x-opponent.x)||-fighter.face;
+        const limit=opponent.x+side*BODY_GAP;
+        next=side<0?Math.min(next,Math.max(fighter.x,limit)):Math.max(next,Math.min(fighter.x,limit));
+      }
+      const distance=next-fighter.x;
+      fighter.x=next;
+      return distance;
+    }
+    separateBodies(player,rival) {
+      if (!bodiesOverlap(player,rival) || Math.abs(player.x-rival.x)>=BODY_GAP) return;
+      const side=Math.sign(rival.x-player.x)||player.face;
+      if (this.mode==='training') {
+        const near=rival.x-side*BODY_GAP;
+        player.x=near>=EDGE && near<=W-EDGE ? near : rival.x+side*BODY_GAP;
+        return;
+      }
+      const [left,right]=side>0?[player,rival]:[rival,player];
+      const leftX=left.down&&!right.down ? left.x : right.down&&!left.down ? right.x-BODY_GAP : (left.x+right.x-BODY_GAP)/2;
+      left.x=clamp(leftX,EDGE,W-EDGE-BODY_GAP);
+      right.x=left.x+BODY_GAP;
+    }
     moveFighter(fighter,speed,dt) {
-      const next = clamp(fighter.x + speed*dt*MOVE_SPEED_SCALE,44,W-44);
-      const distance = next-fighter.x;
+      const distance=this.moveTo(fighter,fighter.x+speed*dt*MOVE_SPEED_SCALE);
       fighter.walking = distance!==0;
       if (fighter.walking) {
         fighter.walkDistance += Math.abs(distance);
         fighter.walkDirection = Math.sign(distance);
       }
-      fighter.x = next;
     }
     spendFullGuard(fighter,requested,dt) {
       if (requested) spendMeter(fighter,FULL_GUARD_DRAIN*dt);
@@ -500,14 +549,11 @@
       if (this.elapsed<fighter.guardUntil) return true;
       const attack=opponent.attack;
       const step=attack?.move.steps[attack.index];
-      const gap=Math.abs(fighter.x-opponent.x);
       if ((step?.damage || step?.fraction) && !step.wave && step.at-attack.age<.24 &&
-          gap<step.range+Math.max(0,step.dash||0)+40 && (fighter.x-opponent.x)*attack.face>=-24) {
-        const height=fighter.y-opponent.y;
-        if (step.airRange ? height>=step.airRange[0] && height<=step.airRange[1] : Math.abs(height)<96) return true;
-      }
+          inStrikeRange((fighter.x-opponent.x)*attack.face,step.range+Math.max(0,step.dash||0)+40) &&
+          strikeHeightOverlaps(step,opponent,fighter,attack.move.antiAir)) return true;
       return this.waves.some(wave=>wave.target===fighter && Math.abs(wave.x-fighter.x)<133 &&
-        (fighter.x-wave.x)*Math.sign(wave.speed)>=-35 && wave.y>=15 && wave.y<=208);
+        (fighter.x-wave.x)*Math.sign(wave.speed)>=-WAVE_HALF_WIDTH && waveHeightOverlaps(fighter,wave.y));
     }
     updatePlayer(fighter,input,dt,opponent) {
       if (fighter.attack || fighter.stun>0 || fighter.down || fighter.hp<=0) return;
@@ -554,19 +600,7 @@
         rival.crouch = this.dummyGuard==='crouch';
       }
       if (this.cinematic) return;
-      if (!player.down && !rival.down && Math.abs(player.x-rival.x)<54 && Math.abs(player.y-rival.y)<75) {
-        const side = player.x <= rival.x ? 1 : -1;
-        if (this.mode==='local') {
-          const midpoint = clamp((player.x+rival.x)/2,71,W-71);
-          player.x = midpoint-side*27;
-          rival.x = midpoint+side*27;
-        } else if (rival.x-side*54>=44 && rival.x-side*54<=W-44) {
-          player.x = rival.x-side*54;
-        } else {
-          player.x = clamp(player.x,98,W-98);
-          rival.x = player.x+side*54;
-        }
-      }
+      this.separateBodies(player,rival);
       const nextFace = player.x <= rival.x ? 1 : -1;
       if (player.face!==nextFace) for (const input of this.inputs) input.history = [];
       player.face = nextFace;
@@ -649,7 +683,7 @@
       this.spendFullGuard(rival,rival.guard && Boolean(rival.cpuFullGuard),dt);
       rival.crouch = rival.guard && this.cpuGuardLow;
       if (rival.guard) return;
-      if (this.cpuWait<=0 && gap<=rival.data.throw.range && player.y===0 && !player.wake && !player.stun &&
+      if (this.cpuWait<=0 && inStrikeRange(gap,rival.data.throw.range) && player.y===0 && !player.wake && !player.stun &&
           this.random()<(player.guard?.65:.18)*cpu.throwUse && this.startThrow(rival)) {
         this.cpuWait=.62*cpu.wait;
         return;
@@ -665,7 +699,7 @@
         return;
       }
       const preferred = rival.data.id==='toru' ? 154 : rival.data.id==='koito' ? 94 : 120;
-      if (player.guard && !player.wake && gap>rival.data.throw.range && gap<preferred+25 && this.cpuWait<=.18) {
+      if (player.guard && !player.wake && !inStrikeRange(gap,rival.data.throw.range) && gap<preferred+25 && this.cpuWait<=.18) {
         this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.88,dt);
         return;
       }
@@ -706,7 +740,7 @@
         if (step.dash) {
           const gap = (target.x-owner.x)*active.face;
           const dash = step.dash>0 && gap>=0 ? Math.min(step.dash,Math.max(0,gap-42)) : step.dash;
-          owner.x = clamp(owner.x + dash*active.face,44,W-44);
+          this.moveTo(owner,owner.x+dash*active.face);
         }
         const delta = (target.x-owner.x)*active.face;
         if (!step.damage && !step.fraction) continue;
@@ -718,9 +752,8 @@
         if (step.wave) {
           this.waves.push({owner,target,age:0,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,rise:step.rise||0,hit});
         } else {
-          const height = target.y-owner.y;
-          const inRange = step.airRange ? height>=step.airRange[0] && height<=step.airRange[1] : Math.abs(height)<96;
-          if (inRange && inStrikeRange(delta,step.range+(active.parried?48:0))) this.resolveHit(contacts,owner,target,hit,active.face);
+          if (strikeHeightOverlaps(step,owner,target,active.move.antiAir) &&
+              inStrikeRange(delta,step.range+(active.parried?48:0))) this.resolveHit(contacts,owner,target,hit,active.face);
         }
       }
       if (active.age >= active.move.duration) owner.attack = null;
@@ -733,10 +766,9 @@
         wave.x += wave.speed*dt;
         wave.y += wave.rise*dt;
         const target = wave.target;
-        const crossed = Math.min(before,wave.x)<=target.x+35 && Math.max(before,wave.x)>=target.x-35;
-        const low = target.y + (target.crouch?8:15), high = target.y + (target.crouch?85:208);
+        const crossed = Math.min(before,wave.x)<=target.x+WAVE_HALF_WIDTH && Math.max(before,wave.x)>=target.x-WAVE_HALF_WIDTH;
         const height = previousHeight+wave.rise*dt*clamp((target.x-before)/(wave.speed*dt||1),0,1);
-        if (crossed && !target.down && (!wave.rise || target.y>15) && height>=low && height<=high) {
+        if (crossed && !target.down && (!wave.rise || target.y>15) && waveHeightOverlaps(target,height)) {
           this.resolveHit(contacts,wave.owner,target,wave.hit,Math.sign(wave.speed));
           return false;
         }
@@ -751,7 +783,7 @@
         defender.parried = true;
         defender.age = defender.move.parry-.02;
         defender.face = Math.sign(owner.x-target.x) || target.face;
-        if (Math.abs(owner.x-target.x)<238 && this.mode!=='training') target.x = clamp(owner.x-defender.face*112,44,W-44);
+        if (Math.abs(owner.x-target.x)<238 && this.mode!=='training') this.moveTo(target,owner.x-defender.face*112);
         gainMeter(target,10);
         this.emit('parry',{fighter:target});
         return;
@@ -766,8 +798,7 @@
       const attemptedGuard=canGuard && (full || backHeld || target.guard && (!target.guardFacing || target.guardFacing===target.face));
       const blocked=full || attemptedGuard && correctStance && !step.unblockable;
       const baseDamage=blocked ? step.damage*(target.data.defense||.24) : step.damage;
-      const damage=full ? 0 : baseDamage*(step.superBars && step.superBars<3 ? SUPER_DAMAGE : 1);
-      target.hp = Math.max(0,target.hp-damage);
+      const damage=receiveDamage(target,full ? 0 : baseDamage*(step.superBars && step.superBars<3 ? SUPER_DAMAGE : 1));
       if (!step.superBars) {
         gainMeter(owner,blocked?3+Math.round(step.damage*.24):5+Math.round(step.damage*.78));
       }
@@ -793,7 +824,7 @@
       if (!blocked && !armored && step.knockdown) {
         this.knockDown(target,face,(step.push||16)+13);
       } else if (this.mode!=='training' || target===this.fighters[0]) {
-        target.x = clamp(target.x + face*(step.push||16)*(blocked?.43:1),44,W-44);
+        this.moveTo(target,target.x+face*(step.push||16)*(blocked?.43:1));
       }
       if (!blocked && (ownerIndex===0 || this.mode==='local')) {
         const input = this.inputs[ownerIndex];
@@ -1002,10 +1033,10 @@
       const afterOpener=move.sequence.hits.reduce((sum,[,fraction])=>sum+fraction,0);
       const percentage=Math.round((move.steps[0].fraction+afterOpener)*ULTIMATE_DAMAGE_SCALE*1000)/10;
       const quickPercent=Number((percentage*QUICK_ULTIMATE_DAMAGE).toFixed(2));
-      return `<div class="command super-command">${name}${button}<div class="command-input ultimate-motion">${arrowKeys(move.motion)}<kbd class="bright">${labels.K}</kbd></div><p>指令版 ${percentage}% · 一键版 ${quickPercent}% 最大体力。${move.note}</p></div>`;
+      return `<div class="command super-command">${name}${button}<div class="command-input ultimate-motion">${arrowKeys(move.motion)}<kbd class="bright">${labels.K}</kbd></div><p>指令版 ${percentage}% · 一键版 ${quickPercent}%（最大体力的基础伤害比例）。${move.note}</p></div>`;
     });
     const throwKey = viewing===1 ? local?'6':'' : 'H';
-    const throwCommand = `<div class="command throw-command"><div class="command-name"><span class="air-label">投技</span>${fighter.throw.name}${throwKey?`<kbd class="bright">${throwKey}</kbd>`:''}</div><p>贴身抓住站立或蹲着的对手，摔倒并造成 ${fighter.throw.damage} 点伤害。${fighter.throw.reverse?'投中会换边。':''}</p></div>`;
+    const throwCommand = `<div class="command throw-command"><div class="command-name"><span class="air-label">投技</span>${fighter.throw.name}${throwKey?`<kbd class="bright">${throwKey}</kbd>`:''}</div><p>贴身抓住站立或蹲着的对手，摔倒并造成 ${fighter.throw.damage} 点基础伤害。${fighter.throw.reverse?'投中会换边。':''}</p></div>`;
     $('commands').innerHTML = [...combos,throwCommand,...supers].join('');
     for (const [index,button] of [...$('roster-cards').children].entries()) {
       button.setAttribute('aria-pressed',index===picked);
