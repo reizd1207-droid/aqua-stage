@@ -129,6 +129,14 @@
   const firstKeys = {KeyA:'a',KeyD:'d',Space:'w',KeyS:'s',KeyI:'i',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',KeyO:'o',KeyP:'p',KeyH:'h'};
   const secondKeys = {ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Digit0:'i',Digit1:'j',Digit2:'k',Digit3:'l',Digit4:'u',Digit5:'o',Digit6:'h',Digit7:'p',Numpad0:'i',Numpad1:'j',Numpad2:'k',Numpad3:'l',Numpad4:'u',Numpad5:'o',Numpad6:'h',Numpad7:'p'};
   const cpuNames = ['j','k','l'];
+  const cpuDifficulty = {
+    easy:{opening:.80,wait:1.65,guard:.24,guardStance:.44,fullGuard:.12,antiAir:.095,
+      airDash:.04,superUse:.25,throwUse:.30,throwTech:.10,combo:.08},
+    normal:{opening:.50,wait:1,guard:1,guardStance:.78,fullGuard:.40,antiAir:.40,
+      airDash:.15,superUse:1,throwUse:1,throwTech:.30,combo:.22},
+    hard:{opening:.30,wait:.68,guard:1.46,guardStance:.95,fullGuard:.57,antiAir:.68,
+      airDash:.25,superUse:1.24,throwUse:1.38,throwTech:.52,combo:.49}
+  };
   const hitLevel = step => step.low ? 'low' : step.overhead ? 'overhead' : 'ordinary';
   const rise = (fighter,speed) => {
     fighter.y = Math.max(fighter.y,.1);
@@ -157,8 +165,9 @@
   }
 
   class Match {
-    constructor({mode='versus', player=1, rival=(player+1)%fighters.length, emit=()=>{}, random=Math.random}={}) {
+    constructor({mode='versus',difficulty='normal',player=1,rival=(player+1)%fighters.length,emit=()=>{},random=Math.random}={}) {
       Object.assign(this,{mode,player,rival,emit,random});
+      this.cpu = Object.hasOwn(cpuDifficulty,difficulty) ? cpuDifficulty[difficulty] : cpuDifficulty.normal;
       this.wins = [0,0];
       this.round = 1;
       this.state = 'ready';
@@ -173,7 +182,7 @@
       this.waves = [];
       this.grapple = null;
       this.cinematic = null;
-      this.cpuWait = .50;
+      this.cpuWait = this.cpu.opening;
       this.cpuGuard = 0;
       this.cpuGuardLow = false;
       this.dummyGuard = this.dummyGuard || 'none';
@@ -426,7 +435,7 @@
       grab.age+=dt;
       if (!grab.cpuChecked && grab.age>=.10 && this.mode==='versus' && target===this.fighters[1]) {
         grab.cpuChecked = true;
-        if (this.random()<.30) {this.breakThrow();return;}
+        if (this.random()<this.cpu.throwTech) {this.breakThrow();return;}
       }
       if (grab.age<move.duration) return;
       this.grapple = null;
@@ -580,6 +589,7 @@
       if (!fallingKO && (player.hp<=0 || rival.hp<=0 || this.time<=0)) this.endRound();
     }
     updateCpu(rival,player,dt) {
+      const cpu=this.cpu;
       this.cpuWait -= dt;
       this.cpuGuard = Math.max(0,this.cpuGuard-dt);
       if (rival.attack || rival.stun>0 || rival.down || rival.hp<=0) return;
@@ -589,9 +599,9 @@
       if (rival.y>0) {
         const airDash = rival.data.combos.find(move=>move.airDash);
         if (airDash && this.canAirDash(rival,airDash) && rival.vy<50 && rival.y<154 &&
-            gap>105 && gap<240 && this.cpuWait<=.40 && this.random()<.15) {
+            gap>105 && gap<240 && this.cpuWait<=.40 && this.random()<cpu.airDash) {
           this.startAttack(rival,airDash,true);
-          this.cpuWait = .62;
+          this.cpuWait = .62*cpu.wait;
           return;
         }
         const [windup,reach] = rival.data.attacks.j;
@@ -611,9 +621,9 @@
       const antiAir = rival.data.combos.find(move=>move.antiAir);
       const directJumpAttack = player.y>0 && incoming && !incoming.wave;
       if (this.cpuWait<=0 && this.cpuGuard===0 && player.y>30 && gap<=antiAir.reach &&
-          (!antiAir.parryAir || directJumpAttack) && this.random()<.40) {
+          (!antiAir.parryAir || directJumpAttack) && this.random()<cpu.antiAir) {
         this.startAttack(rival,antiAir,true);
-        this.cpuWait = antiAir.duration+.23;
+        this.cpuWait = antiAir.duration+.23*cpu.wait;
         return;
       }
       const charge = meterTotal(rival);
@@ -624,34 +634,34 @@
       const superRange = superMove.counterOnly ? incoming : gap<=superMove.reach;
       const superChance = superIndex===2 ? .75 : charge>STANDARD_METER ? .15 : superIndex===1 ? .67 : .23;
       if (this.cpuWait<=0 && this.cpuGuard===0 && charge>=BAR && superRange &&
-          this.random()<superChance && this.startSuper(rival,superIndex)) {
-        this.cpuWait = superMove.duration+.32;
+          this.random()<superChance*cpu.superUse && this.startSuper(rival,superIndex)) {
+        this.cpuWait = superMove.duration+.32*cpu.wait;
         return;
       }
-      if (this.cpuWait<=0 && incoming && this.random() < (rival.data.id==='madoka'?.64:.31)) {
+      if (this.cpuWait<=0 && incoming && this.random() < (rival.data.id==='madoka'?.64:.31)*cpu.guard) {
         this.cpuGuard = .34;
-        this.cpuWait = .38;
-        this.cpuGuardLow = this.random()<.78 ? hitLevel(incoming)==='low' : this.random()<.5;
+        this.cpuWait = .38*cpu.wait;
+        this.cpuGuardLow = this.random()<cpu.guardStance ? hitLevel(incoming)==='low' : this.random()<.5;
         const dangerous = incoming.unblockable || incoming.superBars || player.attack?.move.bars;
-        rival.cpuFullGuard = Boolean(dangerous && charge>=18 && this.random()<.40);
+        rival.cpuFullGuard = Boolean(dangerous && charge>=18 && this.random()<cpu.fullGuard);
       }
       rival.guard = this.cpuGuard>0;
       this.spendFullGuard(rival,rival.guard && Boolean(rival.cpuFullGuard),dt);
       rival.crouch = rival.guard && this.cpuGuardLow;
       if (rival.guard) return;
       if (this.cpuWait<=0 && gap<=rival.data.throw.range && player.y===0 && !player.wake && !player.stun &&
-          this.random()<(player.guard?.65:.18) && this.startThrow(rival)) {
-        this.cpuWait=.62;
+          this.random()<(player.guard?.65:.18)*cpu.throwUse && this.startThrow(rival)) {
+        this.cpuWait=.62*cpu.wait;
         return;
       }
       if (this.cpuWait<=0 && gap>155 && gap<335 && this.random()<.18) {
         rise(rival,rival.data.jumpSpeed||JUMP_SPEED);
-        this.cpuWait = 1;
+        this.cpuWait = cpu.wait;
         return;
       }
       if (this.cpuWait<=0 && gap>220 && gap<395 && rival.data.id!=='toru' && this.random()<.12 &&
           this.startDash(rival,Math.sign(player.x-rival.x))) {
-        this.cpuWait=.28;
+        this.cpuWait=.28*cpu.wait;
         return;
       }
       const preferred = rival.data.id==='toru' ? 154 : rival.data.id==='koito' ? 94 : 120;
@@ -660,8 +670,8 @@
         return;
       }
       if (this.cpuWait <= 0 && (gap < preferred+36 || (rival.data.id==='toru' && gap<435))) {
-        this.cpuWait = .53 + this.random()*.49;
-        if (this.random()<.22 || gap>200) {
+        this.cpuWait = (.53 + this.random()*.49)*cpu.wait;
+        if (this.random()<cpu.combo || gap>200) {
           const groundCombos = rival.data.combos.filter(move=>!move.antiAir && !move.airDash);
           const choice = gap>200?0:Math.floor(this.random()*groundCombos.length);
           this.startAttack(rival,groundCombos[choice],true);
@@ -814,6 +824,7 @@
   const ultimates = window.AquaUltimates;
   const stage = {width:W,height:H,floor:FLOOR};
   const selected = [1,2];
+  let difficulty = 'normal';
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
   let subtitles=true;
   try {subtitles=localStorage.getItem('aqua-stage-subtitles')!=='off';} catch {}
@@ -933,12 +944,13 @@
     $('overlay').hidden = false;
     $('pause').hidden = true;
     $('change-opponent').hidden = mode!=='versus' || match.state!=='ready';
+    $('difficulty-settings').hidden = mode!=='versus' || match.state!=='ready';
     $('training-meter').disabled = match.state==='paused';
   }
   function reset() {
     const local = mode==='local';
     const rival = local ? selected[1] : mode==='versus' ? selectedCpu : (selected[0]+1)%fighters.length;
-    match = new Match({mode,player:selected[0],rival,emit:handleEvent});
+    match = new Match({mode,difficulty,player:selected[0],rival,emit:handleEvent});
     match.dummyGuard = $('dummy-guard').value;
     $('dummy-settings').hidden = mode!=='training';
     $('training-meter').hidden = mode!=='training';
@@ -1219,6 +1231,12 @@
     $('pick-2p').focus();
   });
   $('pause').addEventListener('click',pause);
+  $('cpu-difficulty').addEventListener('change',event=>{
+    const value=event.target.value;
+    if (mode!=='versus' || match.state!=='ready' || !Object.hasOwn(cpuDifficulty,value)) return;
+    difficulty=value;
+    reset();
+  });
   for (const choice of ['versus','local','training']) $(choice).addEventListener('click',()=>{
     if (mode===choice) return;
     mode=choice;

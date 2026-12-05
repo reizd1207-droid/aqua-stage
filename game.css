@@ -44,6 +44,9 @@ footer{display:flex;justify-content:space-between;gap:12px;margin:21px 0 15px;pa
 .super-callout{position:absolute;z-index:1;pointer-events:none;top:29%;left:50%;transform:translateX(-50%);max-width:95%;padding:5px 12px;border:1px solid var(--super-color);border-radius:4px;background:#0e1124ef;color:var(--super-color);box-shadow:0 2px 13px #040717b0;font-weight:850;font-size:clamp(12px,2vw,22px);white-space:nowrap;text-align:center}
 .super-callout:empty{display:none}
 .overlay-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.difficulty-settings{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 0 10px;color:#d7e5f9;font-size:13px;pointer-events:auto}
+.difficulty-settings select{font:inherit;color:#e8f7ff;background:#222942;border:1px solid #65718e;border-radius:4px;padding:6px 10px;min-height:34px}
+.difficulty-settings select:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 .overlay #change-opponent{padding:6px 10px;border:1px solid #65718e;color:#dcecff;background:#222942}
 @media(pointer:coarse),(max-width:650px){
   .touch-controls,.local-game .touch-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
