@@ -29,6 +29,10 @@ footer{display:flex;justify-content:space-between;gap:12px;margin:21px 0 15px;pa
 .cpu .meter i::before{inset:0 0 0 auto}
 .meter i.charged{border-color:currentColor;box-shadow:0 0 7px currentColor}
 .meter i.charged::before{opacity:1}
+.meter i.reserve{color:#ffe3a3;border-color:#af7649b5}
+.meter i.reserve.charged{border-color:currentColor}
+.training-meter{align-self:flex-end;margin-top:8px;padding:5px 9px;border:1px solid #926f43;border-radius:4px;background:#37291d;color:#ffe4a3;font-size:12px}
+.training-meter:hover{background:#52402c}
 .meter-key,.super-cost{color:#ffe4a3;background:#37291d;border-color:#926f43}
 .super-cost{flex:none;font-size:11px;border:1px solid #926f43;border-radius:4px;padding:1px 4px;white-space:nowrap}
 .super-command{border-color:#665136;display:grid;grid-template-columns:1fr auto;align-items:start;gap:3px 6px}

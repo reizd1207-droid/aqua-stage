@@ -68,7 +68,8 @@
   }
 
   function superFrame(fighter) {
-    const {name,...motion} = window.AquaSuperAnimation.pose(fighter.data.id,fighter.attack);
+    const renderer = fighter.attack.move.bars===3 ? window.AquaUltimates : window.AquaSuperAnimation;
+    const {name,...motion} = renderer.pose(fighter.data.id,fighter.attack);
     if (Frame[name]!==undefined) return {...motion,index:Frame[name]};
     const [kind,phase] = name;
     const frame = Number(phase);
