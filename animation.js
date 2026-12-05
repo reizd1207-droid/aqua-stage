@@ -76,9 +76,7 @@
   }
   function superFrame(fighter) {
     const {id}=fighter.data;
-    const {name,...motion}=fighter.attack.move.bars===3
-      ? window.AquaUltimates.openerPose(id,fighter.attack)
-      : window.AquaSuperAnimation.pose(id,fighter.attack);
+    const {name,...motion}=window.AquaSuperAnimation.pose(id,fighter.attack);
     return illustratedFrame(id,name,motion);
   }
 
@@ -149,6 +147,10 @@
   function draw(ctx,fighter,frame) {
     const id = fighter.data.id;
     const style = styles[id];
+    if (fighter.attack?.move.bars===3 && !frame.victory) {
+      window.AquaUltimates.drawOpener(ctx,fighter,style.size);
+      return;
+    }
     const {base,sequence} = sheets[id];
     const baseFrames = window.AquaFrames[id], sequenceData = window.AquaSequences?.[id];
     if (!base.naturalWidth || !baseFrames) return;
@@ -160,8 +162,7 @@
     const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed && !dashing;
     const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
     let drawing;
-    if (frame.cinematicPose) drawing=illustratedFrame(id,frame.cinematicPose,{shift:0,foot:0});
-    else if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
+    if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
     else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
     else if (isSuper) drawing=superFrame(fighter);
     else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);

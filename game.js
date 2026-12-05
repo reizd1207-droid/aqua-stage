@@ -49,7 +49,7 @@
         superMove('Ripple Step',2,'先小步退开，再折返扫低，接一记头顶踢。',1.05,195,[
           strike(.08,0,0,{dash:-78}),strike(.32,127,10,{dash:160,low:true,push:11}),
           strike(.52,148,13,{dash:32,overhead:true,pose:'l',push:18}),strike(.71,140,13,{dash:18,push:69})]),
-        ultimateMove('Starstep','236236','滑步起手。命中后从前后穿身连击，最后一脚挑飞对手。',.59,198,
+        ultimateMove('Starstep','236236','滑步贴近后交替出掌，最后抬膝侧踢，挑飞对手。',.59,198,
           strike(.13,112,0,{dash:86,fraction:.05,pose:'j',push:8}),
           {duration:2.12,hits:[[.65,.06],[.99,.07],[1.47,.10]],push:74,launch:185})]},
     {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:152, speed:245,
@@ -89,7 +89,7 @@
         superMove('Silent Mirror',2,'延长招架窗口。成功后挥出镜浪，近身会多中一击。',1.19,900,[
           strike(.55,155,13,{pose:'k',push:18}),strike(.72,0,26,{wave:825,waveHeight:70,push:115,pose:'k'})],
           {parry:.55,counterOnly:true}),
-        ultimateMove('Mirror Verdict','632146','起手可招架一击。斩中后用镜面折射出两道交叉斩，逐镜击碎并收尾。',.75,213,
+        ultimateMove('Mirror Verdict','632146','起手可招架一击。转肩切掌接斜向上挑，最后跨步双掌击退对手。',.75,213,
           strike(.28,159,0,{dash:54,pose:'j',fraction:.07,push:8}),
           {duration:2.24,hits:[[.70,.07],[1.05,.08],[1.59,.10]],push:91},{parry:.28})]},
     {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:151, speed:241,
@@ -108,7 +108,7 @@
         superMove('Heatwave',2,'突进起手能扛两击，接下段、轻击和头顶重拍。',1.17,272,[
           strike(.26,137,9,{dash:135,low:true,push:12}),strike(.43,136,8,{dash:24,push:12}),
           strike(.62,153,20,{dash:28,overhead:true,push:110})],{armor:2,armorUntil:.34}),
-        ultimateMove('Solar Encore','412364','带霸体低位突进。首段命中后上挑，跃起蓄力并砸出日轮震波。',.78,254,
+        ultimateMove('Solar Encore','412364','带霸体低位突进。双掌上挑后跃起，在落地的重拍将对手击倒。',.78,254,
           strike(.235,133,0,{dash:121,low:true,fraction:.075,push:9}),
           {duration:2.42,hits:[[.76,.075],[1.18,.085],[1.80,.115]],push:119,down:true},
           {armor:2,armorUntil:.31})]}
@@ -698,7 +698,7 @@
         const hit = {...step,damage,superBars:active.move.bars||0,
           ultimate:active.move.sequence ? active.move : undefined};
         if (step.wave) {
-          this.waves.push({owner,target,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,rise:step.rise||0,hit});
+          this.waves.push({owner,target,age:0,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,rise:step.rise||0,hit});
         } else {
           const height = target.y-owner.y;
           const inRange = step.airRange ? height>=step.airRange[0] && height<=step.airRange[1] : Math.abs(height)<96;
@@ -710,6 +710,7 @@
     advanceWaves(dt,contacts) {
       this.waves = this.waves.filter(wave => {
         const before = wave.x;
+        wave.age=(wave.age||0)+dt;
         const previousHeight = wave.y;
         wave.x += wave.speed*dt;
         wave.y += wave.rise*dt;
@@ -805,11 +806,6 @@
   const ultimates = window.AquaUltimates;
   const backdrop=new Image();
   backdrop.src=window.AquaUltimateBackdrop || 'assets/ultimate-backdrops.png';
-  const cinematicPortraits=Object.fromEntries(fighters.map(fighter=>{
-    const picture=new Image();
-    picture.src=animation.portrait(fighter.id);
-    return [fighter.id,picture];
-  }));
   const selected = [1,2];
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
   let subtitles=true;
@@ -1147,15 +1143,7 @@
   function render(now,dt) {
     ctx.clearRect(0,0,W,H);
     if (match.cinematic) {
-      const id=match.cinematic.owner.data.id;
-      const paintFighter=(fighter,pose,opacity)=>{
-        ctx.save();ctx.translate(pose.x,pose.y);
-        ctx.scale(pose.scale*pose.face,pose.scale);ctx.rotate(pose.tilt);
-        ctx.globalAlpha=opacity;
-        animation.draw(ctx,fighter,{time:now,cinematicPose:pose.pose});
-        ctx.restore();
-      };
-      ultimates.drawScene(ctx,match.cinematic,{backdrop,portrait:cinematicPortraits[id]},W,H,paintFighter,subtitles);
+      ultimates.drawScene(ctx,match.cinematic,backdrop,W,H,subtitles);
       updateHud();
       return;
     }
