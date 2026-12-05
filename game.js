@@ -71,7 +71,7 @@
           strike(.24,0,9,{wave:710,waveHeight:67,push:24,pose:'k'}),
           strike(.49,0,12,{wave:710,low:true,push:26}),
           strike(.78,0,17,{wave:710,waveHeight:76,overhead:true,push:97})]),
-        ultimateMove('Blue Hour','214214','先掷出一道横浪。命中后拉开远景，暗潮相继涌来并把对手卷倒。',.68,1000,
+        ultimateMove('Blue Hour','214214','先掷出一道横浪。命中后，暗潮相继涌来并把对手卷倒。',.68,1000,
           strike(.19,0,0,{wave:845,waveHeight:73,fraction:.06,pose:'k',push:8}),
           {duration:2.32,hits:[[.68,.07],[1.12,.08],[1.71,.09]],push:105,down:true})]},
     {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:157, speed:234, defense:.13,
@@ -330,7 +330,7 @@
       return true;
     }
     beginUltimate(owner,target,face,move) {
-      this.cinematic={owner,target,move,face,age:0,index:0,beat:0,beatAt:0};
+      this.cinematic={owner,target,face,move,ownerY:owner.y,targetY:target.y,age:0,index:0,beat:0,beatAt:0};
       for(const fighter of [owner,target]) {
         fighter.attack=null;
         fighter.guard=false;
@@ -812,8 +812,7 @@
   const animation = window.AquaAnimation;
   const superAnimation = window.AquaSuperAnimation;
   const ultimates = window.AquaUltimates;
-  const backdrop=new Image();
-  backdrop.src=window.AquaUltimateBackdrop || 'assets/ultimate-backdrops.png';
+  const stage = {width:W,height:H,floor:FLOOR};
   const selected = [1,2];
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
   let subtitles=true;
@@ -1150,19 +1149,20 @@
   }
   function render(now,dt) {
     ctx.clearRect(0,0,W,H);
-    if (match.cinematic) {
-      ultimates.drawScene(ctx,match.cinematic,backdrop,W,H,subtitles);
-      updateHud();
-      return;
-    }
     ctx.save();
-    if (shake>0) {ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-39*dt);}
+    if (shake>0 && !match.cinematic) {ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-39*dt);}
     const glow = ctx.createLinearGradient(0,FLOOR,0,H);
     glow.addColorStop(0,'#4966ff2b');glow.addColorStop(1,'#130d2c70');ctx.fillStyle=glow;ctx.fillRect(0,FLOOR,W,H-FLOOR);
     ctx.strokeStyle='#b6bbff24';ctx.beginPath();ctx.moveTo(0,FLOOR);ctx.lineTo(W,FLOOR);ctx.stroke();
     for(let i=0;i<28;i++) {
       const x=(i*193+now*(i%2===0?.012:.025))%W, y=115+(i*47)%(FLOOR-109);
       ellipse(x,y,1.1,1.1,`rgb(195 215 255 / ${.12+(Math.sin(now*.001+i)+1)*.13})`);
+    }
+    if (match.cinematic) {
+      ultimates.drawScene(ctx,match.cinematic,stage,subtitles);
+      ctx.restore();
+      updateHud();
+      return;
     }
     for (const fighter of match.fighters) drawFighter(fighter,now);
     for (const wave of match.waves) {

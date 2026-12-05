@@ -3,16 +3,15 @@
   const clamp = n => Math.max(0, Math.min(1,n));
   const mix = (a,b,t) => a+(b-a)*t;
   const smooth = t => t*t*(3-2*t);
-  const height = {koito:322,toru:357,madoka:342,hinana:340};
   const directions = {
-    koito:{tile:0, line:'在星光下，再快一步。', start:474, target:624, stride:31, finisher:18,
-      release:[20,21,22,23,24,25,19], lift:[0,8,3,17], travel:102},
-    toru:{tile:1, line:'听，潮水来了。', start:333, target:666, stride:21, finisher:17,
-      release:[20,21,22,18,23,24,25,19], lift:[0,0,0,0], travel:107},
-    madoka:{tile:2, line:'看清楚，只有这一瞬。', start:481, target:619, stride:19, finisher:17,
-      release:[20,21,18,22,23,24,25,19], lift:[0,0,0,0], travel:70},
-    hinana:{tile:3, line:'最后一拍，听好了。', start:485, target:615, stride:25, finisher:17,
-      release:[20,18,21,22,23,24,25,19], lift:[0,12,93,0], travel:82}
+    koito:{line:'在星光下，再快一步。', recoil:22, finisher:18, finalLift:66,
+      release:[20,21,22,23,24,25,19], lift:[0,8,3,17]},
+    toru:{line:'听，潮水来了。', recoil:16, finisher:17, finalLift:24,
+      release:[20,21,22,18,23,24,25,19], lift:[0,0,0,0]},
+    madoka:{line:'看清楚，只有这一瞬。', recoil:12, finisher:17, finalLift:12,
+      release:[20,21,18,22,23,24,25,19], lift:[0,0,0,0]},
+    hinana:{line:'最后一拍，听好了。', recoil:18, finisher:17, finalLift:36,
+      release:[20,18,21,22,23,24,25,19], lift:[0,12,65,0]}
   };
   const atlas = {};
   for (const id of [...Object.keys(directions),'tide']) {
@@ -67,78 +66,56 @@
     return frames[Math.min(frames.length-1,Math.floor(t*frames.length))];
   }
 
-  function contactRoot(id,index,targetX) {
+  function contactRoot(id,index,size) {
     const frame=window.AquaCels[id][index];
-    const reach=(frame[2]-frame[4])*frame[5]*height[id];
-    return targetX-reach+10;
+    const reach=(frame[2]-frame[4])*frame[5]*size;
+    return Math.min(-42,8-reach);
   }
 
-  function drawBackdrop(ctx,backdrop,tile,w,h,t) {
-    ctx.fillStyle='#182032';
-    ctx.fillRect(0,0,w,h);
-    if (!backdrop?.naturalWidth) return;
-    const sw=backdrop.naturalWidth/2,sh=backdrop.naturalHeight/2;
-    const scale=1.035+t*.023;
-    ctx.drawImage(backdrop,(tile%2)*sw+2,Math.floor(tile/2)*sh+2,sw-4,sh-4,
-      (1-scale)*w*.45,(1-scale)*h*.52,w*scale,h*scale);
-    ctx.fillStyle='rgba(10,14,27,.24)';
-    ctx.fillRect(0,0,w,h);
-  }
-
-  function drawScene(ctx,scene,backdrop,w,h,subtitles) {
-    const {owner,target,face,age,move}=scene;
+  function drawScene(ctx,scene,{width:w,height:h,floor},subtitles) {
+    const {owner,target,ownerY=0,targetY=0,face,age,move}=scene;
     const id=owner.data.id,other=target.data.id,clip=directions[id];
     const {index:beat,t}=segment(age,move.sequence);
-    const progress=clamp(age/move.sequence.duration);
-    const floor=h-70;
-    const victimX=clip.target+clip.stride*beat;
-    const advance=beat===3?clip.travel:clip.stride;
-    // The opponent gives ground after impact, then braces for the next strike.
-    const recoil=smooth(clamp(t/(beat===3?.66:.53)));
-    const vx=victimX+advance*recoil;
-    const contact=[clip.start,...[9,14,clip.finisher].map((cel,i)=>
-      contactRoot(id,cel,clip.target+clip.stride*(i+1)))];
-    if (id==='toru') {
-      contact[1]=347; contact[2]=383; contact[3]=426;
-    }
-    const from=contact[beat],to=beat===3?from-17:contact[beat+1];
-    const travel=beat===3?smooth(t):smooth(clamp((t-.30)/.66));
-    const x=mix(from,to,travel);
-    const up=mix(clip.lift[beat],clip.lift[Math.min(3,beat+1)],travel);
-    const jump=id==='hinana'&&beat===2?66*Math.sin(Math.PI*t):0;
-    const finalLift=id==='koito'?99:id==='hinana'?51:id==='toru'?32:13;
-    const lift=beat===3?finalLift*Math.sin(Math.PI*clamp(t/.83)):
-      id==='hinana'?up*.72:9*Math.sin(Math.PI*clamp(t/.58));
+    const ownerSize=window.AquaAnimation.size(id),targetSize=window.AquaAnimation.size(other);
+    const origin=(owner.x-target.x)*face;
+    // Coordinates are local to the point of impact, at the arena's original scale.
+    const minX=(face>0?44-target.x:target.x-(w-44));
+    const maxX=(face>0?w-44-target.x:target.x-44);
+    const ranged=id==='toru';
+    const contact=ranged ? [0,6,12,18,0].map(step=>origin+Math.min(step,Math.max(0,-46-origin))) :
+      [origin,...[9,14,clip.finisher].map(cel=>contactRoot(id,cel,ownerSize)),origin];
+    const travel=smooth(beat===3?t:clamp((t-.30)/.70));
+    const x=Math.max(minX,Math.min(maxX,mix(contact[beat],contact[beat+1],travel)));
+    const approach=smooth(clamp(age/.28));
+    const poseLift=mix(clip.lift[beat],clip.lift[(beat+1)%4],travel);
+    const up=ownerY*(1-approach)+poseLift;
+    const jump=id==='hinana'&&beat===2?44*Math.sin(Math.PI*t):0;
+    const vx=Math.min(maxX,clip.recoil*Math.sin(Math.PI*t));
+    const lift=targetY*(1-approach)+(beat===3?clip.finalLift*Math.sin(Math.PI*clamp(t/.83)):
+      id==='hinana'?poseLift*.55:7*Math.sin(Math.PI*clamp(t/.58)));
     const reactions=[[28,28,27,26,26],[28,29,28,27,27],[29,30,29,28,27],[29,30,30,31,31]];
     const recoilFrame=reactions[beat][Math.min(4,Math.floor(t*5))];
     const cel=actionCel(clip,beat,t);
     ctx.save();
-    ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
-    drawBackdrop(ctx,backdrop,clip.tile,w,h,progress);
-    ctx.save();
-    if(face<0){ctx.translate(w,0);ctx.scale(-1,1);}
-    // Track both bodies with a single continuous camera.
-    const cameraCenter=mix(557,(x+vx)/2,.47);
-    const zoom=1.03+.075*Math.sin(progress*Math.PI);
-    ctx.translate(w/2-cameraCenter*zoom,(1-zoom)*floor+3);
-    ctx.scale(zoom,zoom);
+    ctx.translate(target.x,0);
+    ctx.scale(face,1);
     const groundShadow=(px,amount)=>{
-      ctx.fillStyle='rgba(12,15,25,.26)';ctx.beginPath();
-      ctx.ellipse(px,floor+2,Math.max(26,51-amount*.18),5.5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#09081d9e';ctx.beginPath();
+      ctx.ellipse(px,floor+3,Math.max(26,57-amount*.10),Math.max(3,9-amount*.027),0,0,Math.PI*2);ctx.fill();
     };
     groundShadow(x,up+jump);groundShadow(vx,lift);
-    paintCel(ctx,other,recoilFrame,vx,floor-lift,height[other]);
-    paintCel(ctx,id,cel,x,floor-up-jump,height[id]);
-    if(id==='toru') {
+    paintCel(ctx,other,recoilFrame,vx,floor-lift,targetSize);
+    paintCel(ctx,id,cel,x,floor-up-jump,ownerSize);
+    if(ranged) {
       // Send a new crest to the point of contact. Dissipate the prior crest
       // using the remaining splash drawings on the following beat.
       if(beat<3 && t>.42){
-        const approach=clamp((t-.42)/.58),size=128+approach*(beat===2?177:115);
-        const tip=mix(x+96,victimX+clip.stride+20,smooth(approach));
-        water(ctx,Math.min(6,Math.floor(approach*7)),tip-size,floor+12,size,size*.77);
+        const surge=clamp((t-.42)/.58),size=98+surge*(beat===2?116:85);
+        const tip=mix(Math.min(x+70,-14),20,smooth(surge));
+        water(ctx,Math.min(6,Math.floor(surge*7)),tip-size,floor+12,size,size*.77);
       }
       if(beat>0 && t<.55){
-        const decay=clamp(t/.55),size=beat===3?306:244;
+        const decay=clamp(t/.55),size=beat===3?214:183;
         ctx.save();ctx.globalAlpha=1-smooth(decay);
         water(ctx,Math.min(11,6+Math.floor(decay*6)),vx-size+20,floor+12,size,size*.77);
         ctx.restore();
@@ -146,13 +123,14 @@
     }
     ctx.restore();
     if(subtitles){
+      ctx.save();
       ctx.textAlign='center';ctx.fillStyle='#101420c9';
       ctx.fillRect(w*.30,h-53,w*.40,49);
       ctx.fillStyle='#fff';ctx.font='italic 700 19px "Segoe UI",sans-serif';
       ctx.fillText(move.name,w/2,h-32);
       ctx.font='500 15px "Microsoft YaHei UI",sans-serif';ctx.fillText(clip.line,w/2,h-12);
+      ctx.restore();
     }
-    ctx.restore();
   }
   window.AquaUltimates={drawOpener,drawScene,projectile};
 })();

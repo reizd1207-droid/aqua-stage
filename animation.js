@@ -178,5 +178,5 @@
     ctx.restore();
   }
 
-  window.AquaAnimation = {draw, portrait:id=>source[id].badge};
+  window.AquaAnimation = {draw, size:id=>styles[id].size, portrait:id=>source[id].badge};
 })();
