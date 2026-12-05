@@ -17,7 +17,8 @@
   const atlas = {};
   for (const id of [...Object.keys(directions),'tide']) {
     const sheet=new Image();
-    sheet.src=window.AquaCelUrls?.[id] || 'assets/ultimate-'+id+'.webp';
+    const file='assets/ultimate-'+id+'.webp';
+    sheet.src=window.AquaCelUrls?.[id] || (id==='toru'?file+'?v=14':file);
     atlas[id]=sheet;
   }
 
