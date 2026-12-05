@@ -5,7 +5,11 @@
   const THROW_STARTUP = .085, THROW_RECOVERY = .45, TECH_WINDOW = .17;
   const FALL_TIME = .24, DOWN_TIME = .32, GET_UP_TIME = .25, WAKE_THROW_PROTECTION = .18;
   const BAR = 100, MAX_METER = 2 * BAR;
+  const WALK_SCALE = .7, DASH_TIME = .22, DASH_WINDOW = .25;
+  const FULL_GUARD_DRAIN = 24, METER_GAIN = 1.25, SUPER_DAMAGE = .8;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const horizontal = keys=>Number(keys.has('d'))-Number(keys.has('a'));
+  const gainMeter = (fighter,base)=>{fighter.meter = Math.min(MAX_METER,fighter.meter+base*METER_GAIN);};
   const strike = (at, range, damage, options = {}) => ({at, range, damage, ...options});
   const combo = (name, keys, note, duration, steps, options = {}) => ({name, keys: keys.split(' '), note, duration, steps, ...options});
   const superMove = (name, bars, note, duration, reach, steps, options = {}) => ({name, bars, note, duration, reach, steps, ...options});
@@ -94,9 +98,9 @@
     fighter.vy = Math.min(speed,Math.sqrt(2*GRAVITY*Math.max(0,AERIAL_LIMIT-fighter.y)));
   };
   function motionDirection(keys,face) {
-    const horizontal = (Number(keys.has('d'))-Number(keys.has('a')))*face;
-    if (keys.has('s')) return String(2+horizontal);
-    return horizontal===0?'':String(5+horizontal);
+    const direction = horizontal(keys)*face;
+    if (keys.has('s')) return String(2+direction);
+    return direction===0?'':String(5+direction);
   }
   function matchesMotion(history,move,now) {
     const expected = move.keys.slice(0,3).join('');
@@ -127,7 +131,7 @@
       this.elapsed = 0;
       this.fighters = [this.makeFighter(this.player,W/2-195,1),this.makeFighter(this.rival,W/2+195,-1)];
       this.fighters.forEach((fighter,index)=>{fighter.meter=meters[index];});
-      this.inputs = this.fighters.map(()=>({keys:new Set(),history:[],hitCount:0,lastHit:-5}));
+      this.inputs = this.fighters.map(()=>({keys:new Set(),history:[],dashTap:null,hitCount:0,lastHit:-5}));
       this.waves = [];
       this.grapple = null;
       this.cpuWait = .50;
@@ -137,7 +141,9 @@
     }
     makeFighter(index,x,face) {
       const data = fighters[index];
-      return {data,x,face,hp:data.hp,y:0,vy:0,stun:0,flash:0,attack:null,guard:false,crouch:false,walking:false,walkDistance:0,walkDirection:face,airDashUsed:false,down:null,wake:0};
+      return {data,x,face,hp:data.hp,y:0,vy:0,stun:0,flash:0,attack:null,guard:false,fullGuard:false,
+        guardFacing:0,guardUntil:0,crouch:false,walking:false,walkDistance:0,walkDirection:face,
+        dash:null,airDashUsed:false,down:null,wake:0};
     }
     start() {
       if (this.state === 'complete') {this.wins = [0,0];this.round = 1;}
@@ -151,7 +157,7 @@
       else if (this.state === 'paused') this.state = 'active';
     }
     clearInputs() {
-      for (const input of this.inputs) {input.keys.clear();input.history = [];}
+      for (const input of this.inputs) {input.keys.clear();input.history = [];input.dashTap=null;}
     }
     keyDown(key, index=0) {
       if (this.state !== 'active' || (index!==0 && this.mode!=='local')) return;
@@ -169,8 +175,11 @@
       if (this.grapple || player.stun>0 || player.down) return;
       if (directionKeys.has(key)) {
         this.recordDirection(input,player.face,previousDirection,false);
+        this.checkDashTap(player,input,key);
         return;
       }
+      input.dashTap=null;
+      if (player.dash) return;
       if (key === 'u' || key === 'o') {
         input.history = [];
         this.startSuper(player, key==='u'?0:1);
@@ -195,6 +204,10 @@
       const fighter = this.fighters[index];
       const previousDirection = motionDirection(input.keys,fighter.face);
       input.keys.delete(key);
+      if (key==='i' && fighter.fullGuard) {
+        fighter.fullGuard=false;
+        fighter.guard=false;
+      }
       if (this.state==='active' && fighter.stun===0 && !fighter.down && !this.grapple && directionKeys.has(key)) {
         this.recordDirection(input,fighter.face,previousDirection,true);
       }
@@ -204,6 +217,36 @@
       if (!direction || direction===previous) return;
       input.history = input.history.filter(entry=>this.elapsed-entry.time<=MOTION_WINDOW).slice(-3);
       input.history.push({direction,time:this.elapsed,release});
+    }
+    checkDashTap(fighter,input,key) {
+      const direction=horizontal(input.keys);
+      if (!direction || input.keys.has('s') || input.keys.has('i') && fighter.meter>0 ||
+          fighter.y>0 || fighter.attack || fighter.dash) {
+        input.dashTap=null;
+        return;
+      }
+      const last=input.dashTap;
+      if (last?.key===key && this.elapsed-last.time<=DASH_WINDOW && this.startDash(fighter,direction)) {
+        input.dashTap=null;
+        input.history=[];
+      } else {
+        input.dashTap={key,time:this.elapsed};
+      }
+    }
+    startDash(fighter,direction) {
+      if (this.grapple || fighter.attack || fighter.stun>0 || fighter.down || fighter.dash ||
+          fighter.y>0 || fighter.fullGuard || fighter.hp<=0 || !direction) return false;
+      fighter.dash={direction,left:DASH_TIME};
+      fighter.guard=false;
+      fighter.crouch=false;
+      return true;
+    }
+    advanceDash(fighter,dt) {
+      const dash=fighter.dash;
+      fighter.dashing=true;
+      this.moveFighter(fighter,dash.direction*fighter.data.speed,Math.min(dt,dash.left));
+      dash.left-=dt;
+      if (dash.left<=1e-8) fighter.dash=null;
     }
     startBasic(fighter,key) {
       const [at,range,damage,duration] = fighter.data.attacks[key];
@@ -220,6 +263,7 @@
         fighter.vy = clamp(fighter.vy,-85,120);
       }
       fighter.guard = false;
+      fighter.fullGuard = false;
       fighter.crouch = false;
       fighter.attack = {move,special,age:0,index:0,armor:move.armor||0,parried:false,face:fighter.face};
       if (move.bars) this.emit('super',{fighter,move});
@@ -227,7 +271,7 @@
       return true;
     }
     startSuper(fighter,index) {
-      if (fighter.attack || fighter.stun>0 || fighter.y>0 || fighter.down || this.grapple) return false;
+      if (fighter.attack || fighter.stun>0 || fighter.y>0 || fighter.down || fighter.dash || this.grapple) return false;
       const move = fighter.data.supers[index];
       const cost = move.bars * BAR;
       if (fighter.meter < cost) {
@@ -242,7 +286,7 @@
       return true;
     }
     startThrow(fighter) {
-      if (this.grapple || fighter.attack || fighter.stun>0 || fighter.y>0 || fighter.down || fighter.hp<=0) return false;
+      if (this.grapple || fighter.attack || fighter.stun>0 || fighter.y>0 || fighter.down || fighter.dash || fighter.hp<=0) return false;
       const move = fighter.data.throw;
       return this.startAttack(fighter,{name:move.name,duration:THROW_RECOVERY,steps:[],throw:true});
     }
@@ -260,6 +304,8 @@
           for (const fighter of [owner,target]) {
             fighter.attack = null;
             fighter.guard = false;
+            fighter.fullGuard = false;
+            fighter.dash = null;
             fighter.crouch = false;
             fighter.walking = false;
             this.inputs[this.fighters.indexOf(fighter)].history = [];
@@ -296,8 +342,8 @@
         owner.x = clamp(target.x+face*55,44,W-44);
       }
       target.hp = Math.max(0,target.hp-move.damage);
-      owner.meter = Math.min(MAX_METER,owner.meter+14);
-      target.meter = Math.min(MAX_METER,target.meter+10);
+      gainMeter(owner,14);
+      gainMeter(target,10);
       target.y = move.reverse?37:21;
       this.knockDown(target,move.reverse?-face:face,move.distance,.80);
       owner.stun = .17;
@@ -310,6 +356,8 @@
         face,startX:fighter.x,endX,startY:fighter.y,startTilt};
       fighter.attack = null;
       fighter.guard = false;
+      fighter.fullGuard = false;
+      fighter.dash = null;
       fighter.crouch = false;
       fighter.stun = 0;
       fighter.vy = 0;
@@ -343,14 +391,36 @@
       }
       fighter.x = next;
     }
-    updatePlayer(fighter,input,dt) {
+    spendFullGuard(fighter,requested,dt) {
+      if (requested) fighter.meter=Math.max(0,fighter.meter-FULL_GUARD_DRAIN*dt);
+      fighter.fullGuard=requested && fighter.meter>1e-8;
+    }
+    guardThreat(fighter,opponent) {
+      if (this.elapsed<fighter.guardUntil) return true;
+      const attack=opponent.attack;
+      const step=attack?.move.steps[attack.index];
+      const gap=Math.abs(fighter.x-opponent.x);
+      if (step?.damage && !step.wave && step.at-attack.age<.24 &&
+          gap<step.range+Math.max(0,step.dash||0)+40 && (fighter.x-opponent.x)*attack.face>=-24) {
+        const height=fighter.y-opponent.y;
+        if (step.airRange ? height>=step.airRange[0] && height<=step.airRange[1] : Math.abs(height)<96) return true;
+      }
+      return this.waves.some(wave=>wave.target===fighter && Math.abs(wave.x-fighter.x)<133 &&
+        (fighter.x-wave.x)*Math.sign(wave.speed)>=-35 && wave.y>=15 && wave.y<=208);
+    }
+    updatePlayer(fighter,input,dt,opponent) {
       if (fighter.attack || fighter.stun>0 || fighter.down || fighter.hp<=0) return;
+      if (fighter.dash) {this.advanceDash(fighter,dt);return;}
       const {keys} = input;
-      fighter.guard = keys.has('i') && fighter.y===0;
+      const direction=horizontal(keys);
+      const grounded=fighter.y===0;
+      const back=grounded && direction===-fighter.face;
+      this.spendFullGuard(fighter,grounded && keys.has('i'),dt);
+      fighter.guard = fighter.fullGuard || back && this.guardThreat(fighter,opponent);
+      fighter.guardFacing = fighter.face;
       fighter.crouch = keys.has('s') && fighter.y===0;
-      const direction = Number(keys.has('d'))-Number(keys.has('a'));
       const airSpeed = fighter.y>0 ? fighter.data.airSpeed||1 : 1;
-      this.moveFighter(fighter,(fighter.guard || fighter.crouch ? 0 : direction)*fighter.data.speed*airSpeed,dt);
+      this.moveFighter(fighter,(fighter.guard || fighter.crouch ? 0 : direction)*fighter.data.speed*airSpeed*WALK_SCALE,dt);
     }
     tick(dt) {
       if (this.state !== 'active') return;
@@ -363,6 +433,7 @@
         fighter.flash = Math.max(0,fighter.flash-dt);
         fighter.wake = Math.max(0,fighter.wake-dt);
         fighter.walking = false;
+        fighter.dashing = false;
         if (fighter.down) {this.advanceKnockdown(fighter,dt);continue;}
         if (fighter.y > 0) {
           fighter.y = Math.max(0,fighter.y+(fighter.vy-GRAVITY*dt/2)*dt);
@@ -370,9 +441,9 @@
           if (fighter.y===0) fighter.airDashUsed = false;
         }
       }
-      this.updatePlayer(player,this.inputs[0],dt);
+      this.updatePlayer(player,this.inputs[0],dt,rival);
       if (this.mode === 'versus') this.updateCpu(rival,player,dt);
-      else if (this.mode === 'local') this.updatePlayer(rival,this.inputs[1],dt);
+      else if (this.mode === 'local') this.updatePlayer(rival,this.inputs[1],dt,player);
       else if (rival.stun===0 && !rival.attack && !rival.down) {
         rival.guard = this.dummyGuard!=='none';
         rival.crouch = this.dummyGuard==='crouch';
@@ -414,6 +485,8 @@
       this.cpuWait -= dt;
       this.cpuGuard = Math.max(0,this.cpuGuard-dt);
       if (rival.attack || rival.stun>0 || rival.down || rival.hp<=0) return;
+      if (rival.dash) {this.advanceDash(rival,dt);return;}
+      const stride=rival.data.speed*WALK_SCALE;
       const gap = Math.abs(rival.x-player.x);
       if (rival.y>0) {
         const airDash = rival.data.combos.find(move=>move.airDash);
@@ -426,11 +499,13 @@
         const [windup,reach] = rival.data.attacks.j;
         const strikeHeight = rival.y+(rival.vy-GRAVITY*windup/2)*windup-player.y;
         if (rival.vy<0 && gap<=reach && strikeHeight>0 && strikeHeight<85) this.startBasic(rival,'j');
-        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*rival.data.speed*.84*(rival.data.airSpeed||1),dt);
+        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.84*(rival.data.airSpeed||1),dt);
         return;
       }
       if (player.down) {
-        if (gap>117) this.moveFighter(rival,Math.sign(player.x-rival.x)*rival.data.speed*.67,dt);
+        rival.guard=false;
+        rival.fullGuard=false;
+        if (gap>117) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.67,dt);
         return;
       }
       const wave = this.waves.find(w => w.owner===player && Math.abs(w.x-rival.x)<133);
@@ -455,8 +530,11 @@
         this.cpuGuard = .34;
         this.cpuWait = .38;
         this.cpuGuardLow = this.random()<.78 ? hitLevel(incoming)==='low' : this.random()<.5;
+        const dangerous = incoming.unblockable || incoming.superBars || player.attack?.move.bars;
+        rival.cpuFullGuard = Boolean(dangerous && rival.meter>=18 && this.random()<.40);
       }
       rival.guard = this.cpuGuard>0;
+      this.spendFullGuard(rival,rival.guard && Boolean(rival.cpuFullGuard),dt);
       rival.crouch = rival.guard && this.cpuGuardLow;
       if (rival.guard) return;
       if (this.cpuWait<=0 && gap<=rival.data.throw.range && player.y===0 && !player.wake && !player.stun &&
@@ -469,9 +547,14 @@
         this.cpuWait = 1;
         return;
       }
+      if (this.cpuWait<=0 && gap>220 && gap<395 && rival.data.id!=='toru' && this.random()<.12 &&
+          this.startDash(rival,Math.sign(player.x-rival.x))) {
+        this.cpuWait=.28;
+        return;
+      }
       const preferred = rival.data.id==='toru' ? 154 : rival.data.id==='koito' ? 94 : 120;
       if (player.guard && !player.wake && gap>rival.data.throw.range && gap<preferred+25 && this.cpuWait<=.18) {
-        this.moveFighter(rival,Math.sign(player.x-rival.x)*rival.data.speed*.83,dt);
+        this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.88,dt);
         return;
       }
       if (this.cpuWait <= 0 && (gap < preferred+36 || (rival.data.id==='toru' && gap<435))) {
@@ -484,9 +567,9 @@
           this.startBasic(rival,gap>145?'l':cpuNames[Math.floor(this.random()*3)]);
         }
       } else if (gap > preferred - 12) {
-        this.moveFighter(rival,Math.sign(player.x-rival.x)*rival.data.speed*.70,dt);
+        this.moveFighter(rival,Math.sign(player.x-rival.x)*stride,dt);
       } else if (gap < preferred - 24 && ['toru','madoka'].includes(rival.data.id)) {
-        this.moveFighter(rival,Math.sign(rival.x-player.x)*rival.data.speed*.46,dt);
+        this.moveFighter(rival,Math.sign(rival.x-player.x)*stride*.66,dt);
       }
     }
     resolveHit(contacts,owner,target,step,face) {
@@ -554,28 +637,41 @@
         defender.age = defender.move.parry-.02;
         defender.face = Math.sign(owner.x-target.x) || target.face;
         if (Math.abs(owner.x-target.x)<238 && this.mode!=='training') target.x = clamp(owner.x-defender.face*112,44,W-44);
-        target.meter = Math.min(MAX_METER,target.meter+10);
+        gainMeter(target,10);
         this.emit('parry',{fighter:target});
         return;
       }
       const level = hitLevel(step);
-      const correctStance = level==='ordinary' || (level==='low' ? target.crouch : !target.crouch);
-      const blocked = target.guard && target.y===0 && correctStance && !step.unblockable;
-      const attemptedGuard = target.guard;
-      const damage = blocked ? step.damage*(target.data.defense || .24) : step.damage;
+      const input=this.inputs[this.fighters.indexOf(target)];
+      const canGuard=target.y===0 && !target.attack && !target.stun && !target.dash && !target.dashing;
+      const backHeld=horizontal(input.keys)===-target.face;
+      const crouch=target.crouch || backHeld && input.keys.has('s');
+      const correctStance=level==='ordinary' || (level==='low'?crouch:!crouch);
+      const full=canGuard && target.fullGuard;
+      const attemptedGuard=canGuard && (full || backHeld || target.guard && (!target.guardFacing || target.guardFacing===target.face));
+      const blocked=full || attemptedGuard && correctStance && !step.unblockable;
+      const baseDamage=blocked ? step.damage*(target.data.defense||.24) : step.damage;
+      const damage=full ? 0 : baseDamage*(step.superBars?SUPER_DAMAGE:1);
       target.hp = Math.max(0,target.hp-damage);
       if (!step.superBars) {
-        owner.meter = Math.min(MAX_METER,owner.meter+(blocked?3+Math.round(step.damage*.24):5+Math.round(step.damage*.78)));
+        gainMeter(owner,blocked?3+Math.round(step.damage*.24):5+Math.round(step.damage*.78));
       }
-      target.meter = Math.min(MAX_METER,target.meter+(blocked?2+Math.round(step.damage*.25):4+Math.round(step.damage*.53)));
+      if (!full) gainMeter(target,blocked?2+Math.round(step.damage*.25):4+Math.round(step.damage*.53));
       target.flash = blocked?.10:.17;
+      if (blocked) {
+        target.guard=true;
+        target.guardUntil=this.elapsed+.14;
+      }
       const armored = defender?.armor>0 && defender.age<(defender.move.armorUntil??Infinity);
       if (!blocked && armored) defender.armor--;
       else if (!blocked) {
         target.attack = null;
         target.guard = false;
+        target.fullGuard = false;
+        target.dash = null;
         target.stun = step.unblockable?.32:.23;
-        this.inputs[this.fighters.indexOf(target)].history = [];
+        input.history = [];
+        input.dashTap = null;
         if (step.launch && (target.y>0 || step.launch>0)) rise(target,step.launch);
       }
       const ownerIndex = this.fighters.indexOf(owner);
@@ -589,7 +685,8 @@
         input.hitCount = (!owner.attack?.special && this.elapsed-input.lastHit>.87) ? 1 : input.hitCount+1;
         input.lastHit = this.elapsed;
       }
-      this.emit(blocked?'block':'hit',{fighter:target,owner,breakGuard:step.unblockable,wrongGuard:attemptedGuard&&!correctStance,level,damage,superBars:step.superBars});
+      this.emit(blocked?'block':'hit',{fighter:target,owner,breakGuard:Boolean(step.unblockable&&!blocked),
+        wrongGuard:attemptedGuard&&!correctStance&&!full,fullGuard:full,level,damage,superBars:step.superBars});
     }
     endRound() {
       const [me,rival] = this.fighters;
@@ -690,7 +787,8 @@
         shake = event.superBars===2?8:5;
       }
       if (type==='parry') notify('招架成功');
-      if (event.breakGuard && (mode==='local' || fighter===match.fighters[1])) notify('破防重击');
+      if (event.fullGuard) notify('完全防御',650);
+      else if (event.breakGuard && (mode==='local' || fighter===match.fighters[1])) notify('破防重击');
       else if (event.wrongGuard) notify(event.level==='low'?'下段穿过站防':'头顶攻击穿过蹲防');
       else if (type==='block') notify(fighter.crouch?'蹲防成功':'站防成功');
     }
@@ -796,10 +894,10 @@
     $('round-label').textContent = mode==='training'?'TRAINING':`ROUND ${match.state==='between'?match.round-1:match.round}`;
     ['player-rounds','rival-rounds'].forEach((id,index)=>[...$(id).children].forEach((pip,i)=>pip.classList.toggle('won',i<match.wins[index])));
     for (const [index,id] of ['player-meter','rival-meter'].entries()) {
-      const meter = $(id), charge = match.fighters[index].meter;
+      const meter = $(id), charge = Math.floor(match.fighters[index].meter*10+1e-7)/10;
       if (Number(meter.getAttribute('aria-valuenow'))===charge) continue;
       meter.setAttribute('aria-valuenow',charge);
-      meter.setAttribute('aria-valuetext',`${Math.floor(charge/BAR)} 格已满，剩余 ${charge%BAR}%`);
+      meter.setAttribute('aria-valuetext',`${Math.floor(charge/BAR)} 格已满，下一格 ${Math.floor(charge%BAR)}%`);
       [...meter.children].forEach((bar,i)=>{
         const fill = clamp(charge-i*BAR,0,BAR);
         bar.style.setProperty('--fill',`${fill}%`);
@@ -836,6 +934,24 @@
     }
     ctx.restore();
   }
+  function drawGroundDash(fighter,color) {
+    const {x,walkDirection} = fighter;
+    ctx.save();
+    ctx.translate(x,FLOOR);
+    ctx.scale(walkDirection,1);
+    ctx.strokeStyle=color;
+    ctx.globalAlpha=.45;
+    ctx.lineCap='round';
+    for (let line=0; line<3; line++) {
+      const height=-8-line*11;
+      ctx.lineWidth=3-line*.6;
+      ctx.beginPath();
+      ctx.moveTo(-25-line*11,height);
+      ctx.quadraticCurveTo(-54-line*11,height+3,-100-line*11,height+2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawFighter(fighter,now) {
     const {data,attack,guard,crouch,flash,y,x} = fighter;
     const grapple = match.grapple;
@@ -846,6 +962,7 @@
     const kind = step?.pose || attack?.move.kind || (step?.low?'l':step?.overhead?'k':'j');
     const foot = FLOOR-y;
     ellipse(x,FLOOR+3,57-y*.10,9-y*.027,'#09081d9e');
+    if (fighter.dashing) drawGroundDash(fighter,data.color);
     const dashTime = attack?.move.airDash?.duration;
     if (y>0 && dashTime && attack.age<dashTime) drawAirDash(x,foot,facing,data.color,attack.age/dashTime);
     if (attack?.move.bars) superAnimation.aura(ctx,fighter,foot,facing);
@@ -877,7 +994,14 @@
       ctx.lineWidth = 2;ctx.strokeStyle='#f3fbff';ctx.beginPath();ctx.ellipse(12,-2,low?82:66,low?29:46,0,-1.10,1.1);ctx.stroke();
       ctx.restore();
     }
-    if (guard || attack?.move.parry && !attack.move.bars && attack.age < attack.move.parry) {
+    if (fighter.fullGuard) {
+      ctx.save();ctx.strokeStyle='#ffe4a3';ctx.shadowColor='#ffbb6b';ctx.shadowBlur=18;ctx.lineWidth=3.5;
+      ctx.globalAlpha=.78;
+      ctx.beginPath();ctx.ellipse(x,foot-112,88,116,0,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.38;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(x,foot-112,99,124,0,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    } else if (guard || attack?.move.parry && !attack.move.bars && attack.age < attack.move.parry) {
       ctx.save();ctx.strokeStyle=attack?.move.parry?'#ffb7d9':'#8fe9ff';ctx.globalAlpha=.79;ctx.shadowBlur=16;ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=3;
       ctx.beginPath();ctx.ellipse(x+facing*26,foot-(crouch?63:108),crouch?59:48,crouch?65:108,0,facing===1?-1.22:1.94,facing===1?1.22:4.34);ctx.stroke();ctx.restore();
     }
