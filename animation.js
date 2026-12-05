@@ -67,14 +67,19 @@
     return {sequence:true,index:indexInSheet,foot:0,shift};
   }
 
-  function superFrame(fighter) {
-    const renderer = fighter.attack.move.bars===3 ? window.AquaUltimates : window.AquaSuperAnimation;
-    const {name,...motion} = renderer.pose(fighter.data.id,fighter.attack);
+  function illustratedFrame(id,name,motion) {
     if (Frame[name]!==undefined) return {...motion,index:Frame[name]};
     const [kind,phase] = name;
     const frame = Number(phase);
-    const index = frameOrder[fighter.data.id]?.[kind]?.[frame] ?? rows[kind]*4+frame;
+    const index = frameOrder[id]?.[kind]?.[frame] ?? rows[kind]*4+frame;
     return {...motion,index,sequence:true};
+  }
+  function superFrame(fighter) {
+    const {id}=fighter.data;
+    const {name,...motion}=fighter.attack.move.bars===3
+      ? window.AquaUltimates.openerPose(id,fighter.attack)
+      : window.AquaSuperAnimation.pose(id,fighter.attack);
+    return illustratedFrame(id,name,motion);
   }
 
   function knockdownFrame(fighter,facing) {
@@ -155,7 +160,8 @@
     const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed && !dashing;
     const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
     let drawing;
-    if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
+    if (frame.cinematicPose) drawing=illustratedFrame(id,frame.cinematicPose,{shift:0,foot:0});
+    else if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
     else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
     else if (isSuper) drawing=superFrame(fighter);
     else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
