@@ -4,11 +4,12 @@
   const Frame = Object.freeze({idle:0, step:1, jump:2, crouch:3, standGuard:4, crouchGuard:5, jab:6, windup:7, smash:8, sweep:9, hit:10, win:11});
   const rows = {j:0,k:1,l:2};
   const styles = {
-    koito: {size:239,stride:54,breath:1.6,walkRise:1.8,recovery:.82,attacks:{j:[.35,.23,6],k:[.47,.19,8],l:[.39,.20,8]}},
-    toru: {size:267,stride:93,breath:1.2,walkRise:1.35,recovery:.91,attacks:{j:[.51,.32,4],k:[.47,.34,9],l:[.47,.36,8]}},
-    madoka: {size:255,stride:65,breath:.75,walkRise:.8,recovery:.79,attacks:{j:[.28,.26,3],k:[.40,.23,4],l:[.35,.20,4]}},
-    hinana: {size:255,stride:87,breath:2.1,walkRise:3.8,recovery:.92,attacks:{j:[.59,.30,13],k:[.58,.31,14],l:[.48,.28,12]}}
+    koito: {stride:54,breath:1.6,walkRise:1.8,recovery:.82,attacks:{j:[.35,.23,6],k:[.47,.19,8],l:[.39,.20,8]}},
+    toru: {stride:93,breath:1.2,walkRise:1.35,recovery:.91,attacks:{j:[.51,.32,4],k:[.47,.34,9],l:[.47,.36,8]}},
+    madoka: {stride:65,breath:.75,walkRise:.8,recovery:.79,attacks:{j:[.28,.26,3],k:[.40,.23,4],l:[.35,.20,4]}},
+    hinana: {stride:87,breath:2.1,walkRise:3.8,recovery:.92,attacks:{j:[.59,.30,13],k:[.58,.31,14],l:[.48,.28,12]}}
   };
+  const spriteSize = id=>window.AquaFighterGeometry[id].idle;
   const frameOrder = {toru:{k:[4,6,7,3]}};
   const source = window.AquaAssets || Object.fromEntries(Object.keys(styles).map(id=>[id,{
     sheet:`assets/${id}-motion.png`, sequence:`assets/${id}-sequence.png`, badge:`assets/${id}-badge.png`
@@ -117,7 +118,7 @@
       shift:profile.shift*lift+reverse*phase**2,tilt:-.16*lift,stretch:1-.06*lift};
   }
 
-  function locomotion(fighter,frame,style) {
+  function locomotion(fighter,frame,style,size) {
     const pose = basicPose(fighter,frame);
     if (fighter.walking && [Frame.idle,Frame.step].includes(pose)) {
       const phase = (fighter.walkDistance/style.stride)%1;
@@ -140,15 +141,16 @@
       return {index:pose===Frame.crouchGuard?Frame.standGuard:Frame.idle,stretch:1-.16*(held/38),foot:0,shift:0};
     }
     const foot = pose===Frame.jump ? -7 : 0;
-    const breath = pose===Frame.idle || pose===Frame.win ? Math.sin(frame.time*.005)*style.breath/style.size : 0;
+    const breath = pose===Frame.idle || pose===Frame.win ? Math.sin(frame.time*.005)*style.breath/size : 0;
     return {index:pose,stretch:1+breath,foot,shift:0};
   }
 
   function draw(ctx,fighter,frame) {
     const id = fighter.data.id;
     const style = styles[id];
+    const size = spriteSize(id);
     if (fighter.attack?.move.bars===3 && !frame.victory) {
-      window.AquaUltimates.drawOpener(ctx,fighter,style.size);
+      window.AquaUltimates.drawOpener(ctx,fighter,size);
       return;
     }
     const {base,sequence} = sheets[id];
@@ -165,11 +167,11 @@
     if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
     else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
     else if (isSuper) drawing=superFrame(fighter);
-    else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
+    else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style,size);
     const useSequence = canSequence && drawing.sequence;
     const index = drawing.sequence && !canSequence ? basicPose(fighter,frame) : drawing.index;
     const [sx,sy,sw,sh,center] = useSequence ? sequenceData.frames[index] : baseFrames[index];
-    const scale = style.size/(useSequence ? sequenceData.height : baseFrames[Frame.idle][3]);
+    const scale = size/(useSequence ? sequenceData.height : baseFrames[Frame.idle][3]);
     const width = sw*scale, height = sh*scale*(drawing.stretch||1);
     ctx.save();
     ctx.translate(drawing.shift,drawing.foot);
@@ -178,5 +180,5 @@
     ctx.restore();
   }
 
-  window.AquaAnimation = {draw, size:id=>styles[id].size, portrait:id=>source[id].badge};
+  window.AquaAnimation = {draw, size:spriteSize, portrait:id=>source[id].badge};
 })();

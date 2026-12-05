@@ -6,24 +6,32 @@
   const QUICK_ULTIMATE_DAMAGE = .8;
   const EDGE = 44, BODY_GAP = 54;
   const HIT_REACH_PAD = 6, HIT_HEIGHT_PAD = 24, WAVE_HALF_WIDTH = 39;
+  const fighterGeometry = typeof module==='object' && module.exports ? require('./fighter-geometry.js') : window.AquaFighterGeometry;
   const inStrikeRange = (distance,range) => distance>=-24-HIT_REACH_PAD && distance<=range+HIT_REACH_PAD;
   const FALL_TIME = .24, KNOCKDOWN_TIME = 1.62, GET_UP_TIME = .25, WAKE_THROW_PROTECTION = .18;
   const BAR = 100, STANDARD_METER = 2 * BAR, MAX_METER = 3 * BAR;
-  const WALK_SCALE = .7, MOVE_SPEED_SCALE = .9, DASH_TIME = .32, DASH_WINDOW = .25;
+  const WALK_SCALE = .7, MOVE_SPEED_SCALE = .9, DASH_SPEED_SCALE = 1.3, DASH_TIME = .8, DASH_WINDOW = .25;
   const SUPER_KEYS = ['u','o','p'];
   const FULL_GUARD_DRAIN = 24, METER_GAIN = 1.5, SUPER_DAMAGE = .8, THROW_DAMAGE = 16;
   const ULTIMATE_DAMAGE_SCALE = 1.2;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const bodyTop = fighter=>fighter.y+(fighter.down?52:fighter.crouch?115:150);
   const bodiesOverlap = (a,b)=>a.y<bodyTop(b) && b.y<bodyTop(a);
+  function headHeight(fighter) {
+    const size=fighterGeometry[fighter.data.id];
+    if (fighter.y>0) return fighter.y+size.jump;
+    if (fighter.crouch) return fighter.guard ? size.crouchGuard : size.crouch;
+    if (fighter.guard) return size.guard;
+    return fighter.walking ? size.walk : size.idle+3;
+  }
   function strikeHeightOverlaps(step,owner,target,antiAir) {
     if (antiAir && target.y<=0) return false;
-    const height=target.y-owner.y;
-    if (step.airRange) return height>=step.airRange[0]-HIT_HEIGHT_PAD && height<=step.airRange[1]+HIT_HEIGHT_PAD;
-    return Math.abs(height)<96+HIT_HEIGHT_PAD;
+    const bottom=owner.y+(step.airRange ? step.airRange[0]-HIT_HEIGHT_PAD : 0);
+    const top=owner.y+(step.airRange?.[1]??96)+HIT_HEIGHT_PAD;
+    return target.y<=top && headHeight(target)>=bottom;
   }
   function waveHeightOverlaps(target,height) {
-    return height>=target.y+(target.crouch?3:7) && height<=target.y+(target.crouch?110:232);
+    return height>=target.y+(target.crouch?3:7) && height<=headHeight(target);
   }
   function receiveDamage(fighter,damage) {
     const health=fighter.hp/fighter.data.hp;
@@ -318,7 +326,7 @@
     advanceDash(fighter,dt) {
       const dash=fighter.dash;
       fighter.dashing=true;
-      this.moveFighter(fighter,dash.direction*fighter.data.speed,Math.min(dt,dash.left));
+      this.moveFighter(fighter,dash.direction*fighter.data.speed*DASH_SPEED_SCALE,Math.min(dt,dash.left));
       dash.left-=dt;
       if (dash.left<=1e-8) fighter.dash=null;
     }
@@ -1146,7 +1154,7 @@
     const kind = step?.pose || attack?.move.kind || (step?.low?'l':step?.overhead?'k':'j');
     const foot = FLOOR-y;
     ellipse(x,FLOOR+3,57-y*.10,9-y*.027,'#09081d9e');
-    if (fighter.dashing) drawGroundDash(fighter,data.color);
+    if (fighter.dashing && fighter.walking) drawGroundDash(fighter,data.color);
     const dashTime = attack?.move.airDash?.duration;
     if (y>0 && dashTime && attack.age<dashTime) drawAirDash(x,foot,facing,data.color,attack.age/dashTime);
     if (attack?.move.bars && attack.move.bars<3) superAnimation.aura(ctx,fighter,foot,facing);
