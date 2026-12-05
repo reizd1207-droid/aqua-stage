@@ -76,6 +76,43 @@
     return {...motion,index,sequence:true};
   }
 
+  function knockdownFrame(fighter,facing) {
+    const {age,fall,standAt,total,face,startTilt} = fighter.down;
+    const direction = face*facing;
+    if (age<fall) {
+      const progress=clamp(age/fall,0,1);
+      return {index:Frame.hit,shift:0,foot:-15*progress,tilt:direction*(startTilt+(1.47-startTilt)*progress)};
+    }
+    if (age<standAt) return {index:Frame.hit,shift:0,foot:-16,tilt:direction*1.47};
+    const progress=clamp((age-standAt)/(total-standAt),0,1);
+    const pose=progress<.43?Frame.hit:progress<.80?Frame.crouch:Frame.step;
+    return {index:pose,shift:direction*(1-progress)*5,foot:-16*(1-progress),tilt:direction*1.47*(1-progress)**2};
+  }
+
+  const throwPoses = {
+    koito:{poses:[Frame.crouch,Frame.step,Frame.sweep],tilt:.68,lift:29,shift:15},
+    toru:{poses:[Frame.step,Frame.windup,Frame.smash],tilt:1.12,lift:53,shift:24},
+    madoka:{poses:[Frame.standGuard,Frame.windup,Frame.smash],tilt:.91,lift:42,shift:18},
+    hinana:{poses:[Frame.step,Frame.windup,Frame.crouch],tilt:1.19,lift:64,shift:24}
+  };
+  function throwFrame(fighter,grapple) {
+    if (!grapple) {
+      const windup = fighter.attack.age<.16;
+      return {index:windup?Frame.jab:Frame.step,shift:windup?12:-5,foot:0,tilt:windup?-.11:.08};
+    }
+    const {owner,target,age} = grapple;
+    const profile=throwPoses[owner.data.id];
+    const phase=clamp(age/owner.data.throw.duration,0,1);
+    const lift=Math.sin(phase*Math.PI);
+    if (fighter===target) {
+      return {index:phase<.24?Frame.standGuard:Frame.hit,shift:lift*24,foot:-phase*21-lift*profile.lift,
+        tilt:profile.tilt*phase*(owner.data.throw.reverse?-1:1),stretch:1};
+    }
+    const reverse = owner.data.throw.reverse ? Math.abs(owner.x-target.x)+55 : 0;
+    return {index:profile.poses[Math.min(2,Math.floor(phase*3))],foot:-lift*(owner.data.id==='koito'?9:3),
+      shift:profile.shift*lift+reverse*phase**2,tilt:-.16*lift,stretch:1-.06*lift};
+  }
+
   function locomotion(fighter,frame,style) {
     const pose = basicPose(fighter,frame);
     if (fighter.walking && [Frame.idle,Frame.step].includes(pose)) {
@@ -116,7 +153,11 @@
     const dashing = active?.move.airDash && active.age<active.move.airDash.duration;
     const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed && !dashing;
     const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
-    const drawing = isSuper ? superFrame(fighter) : canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
+    let drawing;
+    if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
+    else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
+    else if (isSuper) drawing=superFrame(fighter);
+    else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
     const useSequence = canSequence && drawing.sequence;
     const index = drawing.sequence && !canSequence ? basicPose(fighter,frame) : drawing.index;
     const [sx,sy,sw,sh,center] = useSequence ? sequenceData.frames[index] : baseFrames[index];

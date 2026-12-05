@@ -9,8 +9,8 @@
   <script defer src="frames.js"></script>
   <script defer src="sequences.js"></script>
   <script defer src="super-animation.js?v=8"></script>
-  <script defer src="animation.js?v=8"></script>
-  <script defer src="game.js?v=8"></script>
+  <script defer src="animation.js?v=9"></script>
+  <script defer src="game.js?v=9"></script>
 </head>
 <body>
   <header class="topbar">
@@ -40,13 +40,13 @@
         </div>
         <div class="key-guide" aria-label="玩家一键盘操作">
           <b class="guide-player" id="first-guide-label" hidden>1P</b>
-          <div><kbd>A</kbd><kbd>D</kbd><span>移动</span></div><div><kbd>W</kbd><span>跳跃</span></div><div><kbd>S</kbd><span>下蹲</span></div><div><kbd>I</kbd><span>站防</span></div><div><kbd>S</kbd><span>+</span><kbd>I</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">J</kbd><span>轻击</span></div><div><kbd class="bright">K</kbd><span>重击</span></div><div><kbd class="bright">L</kbd><span>踢击</span></div><div><kbd class="meter-key">U</kbd><span>一气</span></div><div><kbd class="meter-key">O</kbd><span>二气</span></div>
+          <div><kbd>A</kbd><kbd>D</kbd><span>移动</span></div><div><kbd>W</kbd><span>跳跃</span></div><div><kbd>S</kbd><span>下蹲</span></div><div><kbd>I</kbd><span>站防</span></div><div><kbd>S</kbd><span>+</span><kbd>I</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">J</kbd><span>轻击</span></div><div><kbd class="bright">K</kbd><span>重击</span></div><div><kbd class="bright">L</kbd><span>踢击</span></div><div><kbd class="bright">H</kbd><span>投／拆</span></div><div><kbd class="meter-key">U</kbd><span>一气</span></div><div><kbd class="meter-key">O</kbd><span>二气</span></div>
         </div>
         <div id="second-guide" class="key-guide second-guide" aria-label="玩家二键盘操作" hidden>
-          <b class="guide-player">2P</b><div><kbd>←</kbd><kbd>→</kbd><span>移动</span></div><div><kbd>↑</kbd><span>跳跃</span></div><div><kbd>↓</kbd><span>下蹲</span></div><div><kbd>0</kbd><span>站防</span></div><div><kbd>↓</kbd><span>+</span><kbd>0</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">1</kbd><span>轻击</span></div><div><kbd class="bright">2</kbd><span>重击</span></div><div><kbd class="bright">3</kbd><span>踢击</span></div><div><kbd class="meter-key">4</kbd><span>一气</span></div><div><kbd class="meter-key">5</kbd><span>二气</span></div>
+          <b class="guide-player">2P</b><div><kbd>←</kbd><kbd>→</kbd><span>移动</span></div><div><kbd>↑</kbd><span>跳跃</span></div><div><kbd>↓</kbd><span>下蹲</span></div><div><kbd>0</kbd><span>站防</span></div><div><kbd>↓</kbd><span>+</span><kbd>0</kbd><span>蹲防</span></div><span class="guide-divider"></span><div><kbd class="bright">1</kbd><span>轻击</span></div><div><kbd class="bright">2</kbd><span>重击</span></div><div><kbd class="bright">3</kbd><span>踢击</span></div><div><kbd class="bright">6</kbd><span>投／拆</span></div><div><kbd class="meter-key">4</kbd><span>一气</span></div><div><kbd class="meter-key">5</kbd><span>二气</span></div>
         </div>
-        <div class="touch-controls" aria-label="触屏操作"><div><button data-key="a" aria-label="左移">←</button><button data-key="w" aria-label="跳跃">↑</button><button data-key="s" aria-label="下蹲">↓</button><button data-key="d" aria-label="右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
-        <div id="second-touch" class="touch-controls touch-second" data-player="1" aria-label="玩家二触屏操作" hidden><div><button data-key="a" aria-label="玩家二左移">←</button><button data-key="w" aria-label="玩家二跳跃">↑</button><button data-key="s" aria-label="玩家二下蹲">↓</button><button data-key="d" aria-label="玩家二右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
+        <div class="touch-controls" aria-label="触屏操作"><div><button data-key="a" aria-label="左移">←</button><button data-key="w" aria-label="跳跃">↑</button><button data-key="s" aria-label="下蹲">↓</button><button data-key="d" aria-label="右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="h" aria-label="投技与拆投">投</button><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
+        <div id="second-touch" class="touch-controls touch-second" data-player="1" aria-label="玩家二触屏操作" hidden><div><button data-key="a" aria-label="玩家二左移">←</button><button data-key="w" aria-label="玩家二跳跃">↑</button><button data-key="s" aria-label="玩家二下蹲">↓</button><button data-key="d" aria-label="玩家二右移">→</button></div><div><button data-key="i">防</button><button data-key="j">轻</button><button data-key="k">重</button><button data-key="l">踢</button></div><div class="touch-supers"><button data-key="h" aria-label="投技与拆投">投</button><button data-key="u" aria-label="一气必杀">1 气</button><button data-key="o" aria-label="二气必杀">2 气</button></div></div>
       </section>
       <aside class="command-panel" aria-labelledby="command-title">
         <div class="panel-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg><h2 id="command-title">出招表</h2><small id="command-owner">COMMAND LIST</small></div>
@@ -66,6 +66,8 @@
     <p><b>2P</b> 用方向键移动、跳跃和下蹲，<b>0</b> 防御，<b>1 / 2 / 3</b> 依次是轻击、重击、踢击。<b>4 / 5</b> 分别发动一气和二气必杀。数字键和小键盘都可用。</p>
     <p>普通招式和连招打中对手时积累斗气，受击也会积累。格挡时双方获得少量斗气。斗气最多两格，并保留到下一回合。站在地面且能行动时可发动必杀，挥空仍会消耗斗气。</p>
     <p>按住防御键站防，加下方向则蹲防。轻击两种姿势都能挡，头顶重击和跳跃攻击要站防，下段扫踢要蹲防。雏菜的「盛夏重拍」收尾会穿过两种防御。</p>
+    <p>贴身时按 <b>H</b>（2P 按 <b>6</b>，触屏点 <b>投</b>）能抓住地面上的对手，站防和蹲防都挡不住。被抓的一方及时按自己的投技键可以拆投。跳起能躲地面投技。</p>
+    <p>投技和地面扫踢命中会让对手倒地，倒地期间免受攻击，随后自动起身。刚起身时有短暂的防投保护。</p>
     <p>连招依次输入三个方向，最后按一个攻击键。以面朝右的 1P 为例，<b>↓ ↘ → J</b> 是按住 <b>S</b>、加按 <b>D</b>、松开 <b>S</b>、按 <b>J</b>。朝左时左右互换，手机也可以同时按两颗方向键搓斜向。</p>
     <p>看到对手跳起时，可以站在地面输入带「对空」标记的连招。小糸的「花沫空步」带「空中」标记，跳起到一定高度后才能发动，每次起跳可用一次。<b>Esc</b> 暂停或继续，<b>R</b> 重开。</p>
   </dialog>
