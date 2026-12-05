@@ -31,7 +31,39 @@
     return target.y<=top && headHeight(target)>=bottom;
   }
   function waveHeightOverlaps(target,height) {
-    return height>=target.y+(target.crouch?3:7) && height<=headHeight(target);
+    return height>=waveHitFloor(target) && height<=headHeight(target);
+  }
+  function waveHitFloor(target) {
+    return target.y+(target.crouch?3:7);
+  }
+  function overlapInterval(position,velocity,min,max,dt) {
+    if (velocity===0) return position>=min && position<=max ? [0,dt] : null;
+    const a=(min-position)/velocity,b=(max-position)/velocity;
+    const start=Math.max(0,Math.min(a,b)),end=Math.min(dt,Math.max(a,b));
+    return start<=end ? [start,end] : null;
+  }
+  function firstOverlap(horizontal,vertical) {
+    if (!horizontal || !vertical) return null;
+    const time=Math.max(horizontal[0],vertical[0]);
+    return time<=Math.min(horizontal[1],vertical[1]) ? time : null;
+  }
+  function waveHitTime(wave,dt) {
+    const target=wave.target;
+    if (target.down || target.hp<=0 || wave.rise && target.y<=15) return null;
+    return firstOverlap(
+      overlapInterval(wave.x-target.x,wave.speed,-WAVE_HALF_WIDTH,WAVE_HALF_WIDTH,dt),
+      overlapInterval(wave.y,wave.rise,waveHitFloor(target),headHeight(target),dt)
+    );
+  }
+  function waveClashTime(a,b,dt) {
+    if (a.owner===b.owner || a.speed*b.speed>=0 || (b.x-a.x)*a.speed<0) return null;
+    const halfWidth=wave=>wave.hit.superBars?36:28;
+    const halfHeight=wave=>wave.hit.superBars?22:13;
+    const width=halfWidth(a)+halfWidth(b),height=halfHeight(a)+halfHeight(b);
+    return firstOverlap(
+      overlapInterval(a.x-b.x,a.speed-b.speed,-width,width,dt),
+      overlapInterval(a.y-b.y,a.rise-b.rise,-height,height,dt)
+    );
   }
   function receiveDamage(fighter,damage) {
     const health=fighter.hp/fighter.data.hp;
@@ -301,6 +333,13 @@
       input.history.push({direction,time:this.elapsed,release});
     }
     checkDashTap(fighter,input,key) {
+      const reverseKey=fighter.dash?.direction===1?'a':'d';
+      if (fighter.dash && key===reverseKey) {
+        fighter.dash=null;
+        fighter.dashing=false;
+        input.dashTap=null;
+        return;
+      }
       const direction=horizontal(input.keys);
       if (!direction || input.keys.has('s') || input.keys.has('i') && meterTotal(fighter)>0 ||
           fighter.y>0 || fighter.attack || fighter.dash) {
@@ -767,19 +806,41 @@
       if (active.age >= active.move.duration) owner.attack = null;
     }
     advanceWaves(dt,contacts) {
-      this.waves = this.waves.filter(wave => {
-        const before = wave.x;
+      if (!this.waves.length || this.cinematic) return;
+      const events=[];
+      for (let i=0;i<this.waves.length;i++) {
+        const wave=this.waves[i];
+        const hit=waveHitTime(wave,dt);
+        if (hit!==null) events.push({time:hit,wave});
+        for (let j=i+1;j<this.waves.length;j++) {
+          const other=this.waves[j];
+          const time=waveClashTime(wave,other,dt);
+          if (time!==null) events.push({time,wave,other});
+        }
+      }
+      // The first contact consumes the wave. Clashes take priority at equal times.
+      events.sort((a,b)=>a.time-b.time || Number(Boolean(b.other))-Number(Boolean(a.other)));
+      const spent=new Set();
+      for (const {time,wave,other} of events) {
+        if (this.cinematic) break;
+        if (spent.has(wave) || spent.has(other)) continue;
+        if (other) {
+          spent.add(wave);
+          spent.add(other);
+          this.emit('wave-clash',{
+            x:(wave.x+other.x+(wave.speed+other.speed)*time)/2,
+            y:(wave.y+other.y+(wave.rise+other.rise)*time)/2
+          });
+        } else {
+          spent.add(wave);
+          this.resolveHit(contacts,wave.owner,wave.target,wave.hit,Math.sign(wave.speed));
+        }
+      }
+      this.waves=this.waves.filter(wave=>{
+        if (spent.has(wave)) return false;
         wave.age=(wave.age||0)+dt;
-        const previousHeight = wave.y;
         wave.x += wave.speed*dt;
         wave.y += wave.rise*dt;
-        const target = wave.target;
-        const crossed = Math.min(before,wave.x)<=target.x+WAVE_HALF_WIDTH && Math.max(before,wave.x)>=target.x-WAVE_HALF_WIDTH;
-        const height = previousHeight+wave.rise*dt*clamp((target.x-before)/(wave.speed*dt||1),0,1);
-        if (crossed && !target.down && (!wave.rise || target.y>15) && waveHeightOverlaps(target,height)) {
-          this.resolveHit(contacts,wave.owner,target,wave.hit,Math.sign(wave.speed));
-          return false;
-        }
         return wave.x>-45 && wave.x<W+45 && wave.y<FLOOR+45;
       });
     }
@@ -879,7 +940,7 @@
     if (muted || !audio || audio.state !== 'running') return;
     const notes = {start:[340,570],combo:[290,650],super:[185,935],'ultimate-scene':[120,790],'ultimate-hit':[180,43],
       hit:[155,54],block:[320,173],parry:[550,880],result:[450,190],
-      'throw-tech':[460,210],'throw-hit':[202,58]};
+      'throw-tech':[460,210],'throw-hit':[202,58],'wave-clash':[660,265]};
     const pair = notes[event];
     if (!pair) return;
     const oscillator = audio.createOscillator(), gain = audio.createGain(), time = audio.currentTime;
@@ -935,6 +996,7 @@
       const height = event.antiAir ? 194 : event.kind==='l' ? 64 : 128;
       burst(fighter.x+fighter.face*63,FLOOR-fighter.y-height,fighter.data.color,8,1);
     }
+    if (type==='wave-clash') burst(event.x,FLOOR-event.y,'#dff9ff',13,1.2);
     if (type==='throw-catch') {
       if (mode==='local' || event.target===match.fighters[0]) notify('按投拆投',240);
       burst((event.owner.x+event.target.x)/2,FLOOR-111,event.owner.data.color,11,1.4);
