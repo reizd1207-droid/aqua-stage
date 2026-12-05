@@ -8,13 +8,13 @@
   const combo = (name, keys, note, duration, steps, options = {}) => ({name, keys: keys.split(' '), note, duration, steps, ...options});
   const superMove = (name, bars, note, duration, reach, steps, options = {}) => ({name, bars, note, duration, reach, steps, ...options});
   const fighters = [
-    {id:'koito', name:'福丸小糸', style:'轻击抢招', color:'#b7a8ff', card:'#54498a', hp:94, speed:283,
+    {id:'koito', name:'福丸小糸', style:'轻击抢招', color:'#b7a8ff', card:'#54498a', hp:141, speed:283,
       tactic:'轻击出手最快，贴身打短连段，打完及时撤开。',
       attacks:{j:[.065,103,5,.23], k:[.225,121,12,.50], l:[.14,130,8,.37]},
       combos:[
-        combo('泡影三连','F J J L','两次贴身轻击后接下段扫踢。',.75,[strike(.10,112,5,{dash:32}),strike(.25,117,6),strike(.44,139,11,{push:48,low:true})]),
-        combo('花沫回旋','D B J K','滑步撤开，再回身打两击。',.88,[strike(.13,0,0,{dash:-62}),strike(.35,113,8,{dash:74}),strike(.55,132,14,{push:66})]),
-        combo('泡影追空','D J L K','贴身轻跃，先挑起跳来的对手，再追上一脚。',.65,[
+        combo('泡影三连','2 3 6 J','两次贴身轻击后接下段扫踢。',.75,[strike(.10,112,5,{dash:32}),strike(.25,117,6),strike(.44,139,11,{push:48,low:true})]),
+        combo('花沫回旋','2 1 4 K','滑步撤开，再回身打两击。',.88,[strike(.13,0,0,{dash:-62}),strike(.35,113,8,{dash:74}),strike(.55,132,14,{push:66})]),
+        combo('泡影追空','6 2 3 L','贴身轻跃，先挑起跳来的对手，再追上一脚。',.65,[
           strike(.10,111,7,{dash:25,hop:295,airRange:[32,190],launch:215,push:9}),
           strike(.28,128,10,{dash:24,airRange:[22,196],pose:'l',push:57})],{antiAir:true,reach:128})],
       supers:[
@@ -23,13 +23,13 @@
         superMove('Ripple Step',2,'先小步退开，再折返扫低，接一记头顶踢。',1.05,195,[
           strike(.08,0,0,{dash:-78}),strike(.32,127,10,{dash:160,low:true,push:11}),
           strike(.52,148,13,{dash:32,overhead:true,pose:'l',push:18}),strike(.71,140,13,{dash:18,push:69})])]},
-    {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:100, speed:241,
+    {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:150, speed:241,
       tactic:'踢击距离最远，拉开身位后用水波逼对手防御。',
       attacks:{j:[.11,113,7,.31], k:[.27,144,13,.56], l:[.16,178,10,.43]},
       combos:[
-        combo('折光潮汐','D F J K','连发两道水波，适合中远距离。',.89,[strike(.18,0,8,{wave:575}),strike(.47,0,13,{wave:660,push:44})]),
-        combo('回涌水线','F L J L','滑步踢接一道低位水波。',.82,[strike(.15,167,9,{dash:49}),strike(.40,0,12,{wave:620,push:54,low:true})]),
-        combo('斜潮截空','D B K J','从中距离送出两道斜向水波，封住跳入路线。',.77,[
+        combo('折光潮汐','2 3 6 J','连发两道水波，适合中远距离。',.89,[strike(.18,0,8,{wave:575}),strike(.47,0,13,{wave:660,push:44})]),
+        combo('回涌水线','2 1 4 L','滑步踢接一道低位水波。',.82,[strike(.15,167,9,{dash:49}),strike(.40,0,12,{wave:620,push:54,low:true})]),
+        combo('斜潮截空','6 2 3 K','从中距离送出两道斜向水波，封住跳入路线。',.77,[
           strike(.13,0,7,{wave:700,waveHeight:114,rise:280,launch:200,pose:'k',push:12}),
           strike(.31,0,11,{wave:735,waveHeight:137,rise:330,pose:'k',push:74})],{antiAir:true,reach:430})],
       supers:[
@@ -39,13 +39,13 @@
           strike(.24,0,9,{wave:710,waveHeight:67,push:24,pose:'k'}),
           strike(.49,0,12,{wave:710,low:true,push:26}),
           strike(.78,0,17,{wave:710,waveHeight:76,overhead:true,push:97})])]},
-    {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:108, speed:218, defense:.09,
+    {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:162, speed:218, defense:.09,
       tactic:'格挡时削血更少。诱使对手出手，再用反击窗口还击。',
       attacks:{j:[.11,107,7,.30], k:[.20,139,15,.54], l:[.17,150,9,.44]},
       combos:[
-        combo('镜海返照','B I J K','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53,parryBonus:7}),
-        combo('退潮弧光','D B K L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})]),
-        combo('空镜返身','B I K J','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
+        combo('镜海返照','4 2 1 J','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53,parryBonus:7}),
+        combo('退潮弧光','2 1 4 L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})]),
+        combo('空镜返身','4 2 1 K','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
           strike(.36,145,9,{airRange:[0,210],launch:225,pose:'k',push:16}),
           strike(.55,174,13,{airRange:[0,225],push:103})],{antiAir:true,reach:160,parry:.36,parryAir:true,counterOnly:true})],
       supers:[
@@ -54,13 +54,13 @@
         superMove('Silent Mirror',2,'延长招架窗口。成功后挥出镜浪，近身会多中一击。',1.19,900,[
           strike(.55,155,13,{pose:'k',push:18}),strike(.72,0,26,{wave:825,waveHeight:70,push:115,pose:'k'})],
           {parry:.55,counterOnly:true})]},
-    {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:104, speed:249,
+    {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:156, speed:249,
       tactic:'打近身逼对手守，突进能扛一次攻击，重击收尾可破防。',
       attacks:{j:[.13,111,8,.34], k:[.28,139,17,.62], l:[.17,151,11,.40]},
       combos:[
-        combo('浪尖节拍','D F L J','带一次霸体的突进，接两段贴身压制。',.90,[strike(.18,133,9,{dash:120}),strike(.36,132,8,{dash:25}),strike(.59,144,12,{push:63})],{armor:1}),
-        combo('盛夏重拍','F J K K','轻击贴近后接下砸，最后一击可破防。',1.00,[strike(.13,111,7,{dash:43}),strike(.39,131,9,{dash:18,overhead:true}),strike(.64,147,16,{overhead:true,unblockable:true,push:74})]),
-        combo('晴空拍落','F K J L','顶住一次攻击，向上重拍截空，再把对手拍回地面。',.92,[
+        combo('浪尖节拍','2 3 6 L','带一次霸体的突进，接两段贴身压制。',.90,[strike(.18,133,9,{dash:120}),strike(.36,132,8,{dash:25}),strike(.59,144,12,{push:63})],{armor:1}),
+        combo('盛夏重拍','2 1 4 K','轻击贴近后接下砸，最后一击可破防。',1.00,[strike(.13,111,7,{dash:43}),strike(.39,131,9,{dash:18,overhead:true}),strike(.64,147,16,{overhead:true,unblockable:true,push:74})]),
+        combo('晴空拍落','6 2 3 J','顶住一次攻击，向上重拍截空，再把对手拍回地面。',.92,[
           strike(.23,139,10,{dash:29,airRange:[24,225],launch:275,pose:'k',push:10}),
           strike(.44,156,14,{dash:24,airRange:[16,240],launch:-550,pose:'k',push:100})],{antiAir:true,reach:162,armor:1})],
       supers:[
@@ -71,8 +71,11 @@
           strike(.62,153,22,{dash:28,overhead:true,push:130})],{armor:2})]}
   ];
   const basicNames = {j:'轻击', k:'重击', l:'踢击'};
-  const inputLabels = {D:'↓', F:'→', B:'←', I:'I', J:'J', K:'K', L:'L'};
-  const secondInputLabels = {...inputLabels,I:'0',J:'1',K:'2',L:'3'};
+  const inputLabels = {'1':'↙','2':'↓','3':'↘','4':'←','6':'→',J:'J',K:'K',L:'L'};
+  const secondInputLabels = {...inputLabels,J:'1',K:'2',L:'3'};
+  const directionNames = {'1':'后下','2':'下','3':'前下','4':'后','6':'前'};
+  const directionKeys = new Set(['a','s','d']);
+  const MOTION_WINDOW = .85, ATTACK_WINDOW = .32;
   const firstKeys = {KeyA:'a',KeyD:'d',KeyW:'w',KeyS:'s',KeyI:'i',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',KeyO:'o'};
   const secondKeys = {ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Digit0:'i',Digit1:'j',Digit2:'k',Digit3:'l',Digit4:'u',Digit5:'o',Numpad0:'i',Numpad1:'j',Numpad2:'k',Numpad3:'l',Numpad4:'u',Numpad5:'o'};
   const cpuNames = ['j','k','l'];
@@ -81,6 +84,26 @@
     fighter.y = Math.max(fighter.y,.1);
     fighter.vy = Math.min(speed,Math.sqrt(2*GRAVITY*Math.max(0,AERIAL_LIMIT-fighter.y)));
   };
+  function motionDirection(keys,face) {
+    const horizontal = (Number(keys.has('d'))-Number(keys.has('a')))*face;
+    if (keys.has('s')) return String(2+horizontal);
+    return horizontal===0?'':String(5+horizontal);
+  }
+  function matchesMotion(history,move,now) {
+    const expected = move.keys.slice(0,3).join('');
+    const matchesAt = end => {
+      const steps = history.slice(end-3,end);
+      return steps.length===3 && now-steps[0].time<=MOTION_WINDOW &&
+        now-steps[2].time<=ATTACK_WINDOW && steps.map(step=>step.direction).join('')===expected;
+    };
+    if (history.length<3) return false;
+    if (matchesAt(history.length)) return true;
+    const last = history.at(-1), diagonal = history.at(-2);
+    // Accept a quick attack after releasing one half of the last diagonal.
+    const components = {'1':'24','3':'26'};
+    return last.release && components[diagonal.direction]?.includes(last.direction) &&
+      matchesAt(history.length-1);
+  }
 
   class Match {
     constructor({mode='versus', player=1, rival=(player+1)%fighters.length, emit=()=>{}, random=Math.random}={}) {
@@ -125,29 +148,46 @@
       const input = this.inputs[index];
       if (!input || input.keys.has(key)) return;
       const player = this.fighters[index];
+      const previousDirection = motionDirection(input.keys,player.face);
       input.keys.add(key);
       if (player.stun > 0) return;
+      if (directionKeys.has(key)) {
+        this.recordDirection(input,player.face,previousDirection,false);
+        return;
+      }
       if (key === 'u' || key === 'o') {
+        input.history = [];
         this.startSuper(player, key==='u'?0:1);
         return;
       }
       if (key === 'w' && player.y === 0 && !player.attack) rise(player,JUMP_SPEED);
-      const command = key === 'a' || key === 'd' ? ((key === 'd') === (player.face === 1) ? 'F' : 'B') : key === 's' ? 'D' : ['i','j','k','l'].includes(key) ? key.toUpperCase() : '';
-      if (command) {
-        input.history.push({command, time:this.elapsed});
-        input.history = input.history.filter(entry => this.elapsed - entry.time <= 1.12).slice(-4);
-      }
       const special = basicNames[key] && !player.attack?.special && player.data.combos.find(move =>
-        (!move.antiAir || player.y===0) && input.history.map(entry => entry.command).join(' ') === move.keys.join(' '));
+        move.keys[3]===key.toUpperCase() && (!move.antiAir || player.y===0) &&
+        matchesMotion(input.history,move,this.elapsed));
+      input.history = [];
       if (special) {
-        input.history = [];
         input.hitCount = 0;
         this.startAttack(player,special,true);
       } else if (basicNames[key] && !player.attack) {
         this.startBasic(player,key);
       }
     }
-    keyUp(key, index=0) {this.inputs[index]?.keys.delete(key);}
+    keyUp(key, index=0) {
+      const input = this.inputs[index];
+      if (!input?.keys.has(key)) return;
+      const fighter = this.fighters[index];
+      const previousDirection = motionDirection(input.keys,fighter.face);
+      input.keys.delete(key);
+      if (this.state==='active' && fighter.stun===0 && directionKeys.has(key)) {
+        this.recordDirection(input,fighter.face,previousDirection,true);
+      }
+    }
+    recordDirection(input,face,previous,release) {
+      const direction = motionDirection(input.keys,face);
+      if (!direction || direction===previous) return;
+      input.history = input.history.filter(entry=>this.elapsed-entry.time<=MOTION_WINDOW).slice(-3);
+      input.history.push({direction,time:this.elapsed,release});
+    }
     startBasic(fighter,key) {
       const [at,range,damage,duration] = fighter.data.attacks[key];
       const airborne = fighter.y>23;
@@ -227,7 +267,9 @@
           rival.x = player.x+side*54;
         }
       }
-      player.face = player.x <= rival.x ? 1 : -1;
+      const nextFace = player.x <= rival.x ? 1 : -1;
+      if (player.face!==nextFace) for (const input of this.inputs) input.history = [];
+      player.face = nextFace;
       rival.face = -player.face;
       // Collect both players' contacts before hitstun can cancel a same-frame attack.
       const contacts = this.mode==='local' ? [] : null;
@@ -378,6 +420,7 @@
         target.attack = null;
         target.guard = false;
         target.stun = step.unblockable?.32:.23;
+        this.inputs[this.fighters.indexOf(target)].history = [];
         if (step.launch && (target.y>0 || step.launch>0)) rise(target,step.launch);
       }
       const ownerIndex = this.fighters.indexOf(owner);
@@ -389,7 +432,7 @@
         input.hitCount = (!owner.attack?.special && this.elapsed-input.lastHit>.87) ? 1 : input.hitCount+1;
         input.lastHit = this.elapsed;
       }
-      this.emit(blocked?'block':'hit',{fighter:target,owner,breakGuard:step.unblockable,wrongGuard:attemptedGuard&&!correctStance,level,damage});
+      this.emit(blocked?'block':'hit',{fighter:target,owner,breakGuard:step.unblockable,wrongGuard:attemptedGuard&&!correctStance,level,damage,superBars:step.superBars});
     }
     endRound() {
       const [me,rival] = this.fighters;
@@ -407,9 +450,10 @@
   const $ = id => document.getElementById(id);
   const canvas = $('battle'), ctx = canvas.getContext('2d');
   const animation = window.AquaAnimation;
+  const superAnimation = window.AquaSuperAnimation;
   const selected = [1,2];
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
-  let feedbackUntil = 0, superUntil = 0, shake = 0, particles = [];
+  let feedbackUntil = 0, superUntil = 0, shake = 0, particles = [], superImpacts = [];
 
   function tone(event) {
     if (muted || !audio || audio.state !== 'running') return;
@@ -465,6 +509,11 @@
       const color = type==='block'?'#a4d1ff':type==='parry'?'#ffe1a2':event.owner.data.color;
       burst(fighter.x,FLOOR-fighter.y-106,color,type==='hit'?24:14,1.5);
       if (type==='hit') shake=5;
+      if (type==='hit' && event.superBars) {
+        superImpacts.push({x:fighter.x,y:FLOOR-fighter.y-105,id:event.owner.data.id,
+          bars:event.superBars,face:Math.sign(fighter.x-event.owner.x)||event.owner.face,age:0});
+        shake = event.superBars===2?8:5;
+      }
       if (type==='parry') notify('招架成功');
       if (event.breakGuard && (mode==='local' || fighter===match.fighters[1])) notify('破防重击');
       else if (event.wrongGuard) notify(event.level==='low'?'下段穿过站防':'头顶攻击穿过蹲防');
@@ -493,6 +542,7 @@
     match.dummyGuard = $('dummy-guard').value;
     $('dummy-settings').hidden = mode!=='training';
     particles = [];
+    superImpacts = [];
     clearHeldKeys();
     for (const choice of ['versus','local','training']) $(choice).setAttribute('aria-pressed',mode===choice);
     for (const id of ['first-guide-label','second-guide','second-touch']) $(id).hidden = !local;
@@ -524,7 +574,12 @@
     $('character').textContent = fighter.name;
     $('tactic').textContent = fighter.tactic;
     $('profile-picture').src = animation.portrait(fighter.id);
-    const combos = fighter.combos.map(move=>`<div class="command${move.antiAir?' air-command':''}"><div class="command-name">${move.antiAir?'<span class="air-label">对空</span>':''}${move.name}</div><div class="command-input">${move.keys.map(key=>`<kbd class="${'JKL'.includes(key)?'bright':''}">${labels[key]}</kbd>`).join('<span aria-hidden="true">·</span>')}</div><p>${move.note}</p></div>`);
+    const combos = fighter.combos.map(move=>{
+      const [first,second,third,attack] = move.keys;
+      const motion = [first,second,third];
+      const arrows = motion.map(key=>`<kbd aria-label="${directionNames[key]}" title="${directionNames[key]}">${labels[key]}</kbd>`).join('<span aria-hidden="true">·</span>');
+      return `<div class="command${move.antiAir?' air-command':''}"><div class="command-name">${move.antiAir?'<span class="air-label">对空</span>':''}${move.name}</div><div class="command-input">${arrows}<span aria-hidden="true">·</span><kbd class="bright">${labels[attack]}</kbd></div><p>${move.note}</p></div>`;
+    });
     const supers = fighter.supers.map((move,index)=>`<div class="command super-command"><div class="command-name"><span class="super-cost">${move.bars} 气</span>${move.name}</div>${viewing===1&&!local?'':`<kbd class="meter-key">${labels===secondInputLabels?index+4:['U','O'][index]}</kbd>`}<p>${move.note}</p></div>`);
     $('commands').innerHTML = combos.concat(supers).join('');
     for (const [index,button] of [...$('roster-cards').children].entries()) {
@@ -583,47 +638,6 @@
   function ellipse(x,y,rx,ry,color) {
     ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
   }
-  function drawSuper(fighter,attack,x,foot,facing) {
-    const power = attack.move.bars;
-    const phase = clamp(attack.age/attack.move.duration,0,1);
-    ctx.save();
-    ctx.translate(x,foot-94);
-    ctx.scale(facing,1);
-    ctx.strokeStyle = fighter.data.color;
-    ctx.shadowColor = fighter.data.color;
-    ctx.shadowBlur = 18;
-    ctx.globalAlpha = (1-phase)*.79;
-    ctx.lineWidth = power===2?4:2;
-    for (let i=0;i<power+2;i++) {
-      const shift = (phase+i*.18)%1;
-      ctx.beginPath();
-      switch (fighter.data.id) {
-        case 'koito':
-          ctx.arc(shift*146-65,-i*24,9+shift*27,0,Math.PI*2);
-          break;
-        case 'toru':
-          ctx.ellipse(36+shift*155,32+i*13,47+shift*40,15+i*3,-.14,0,Math.PI*1.52);
-          break;
-        case 'madoka': {
-          const radius = 38+shift*69;
-          ctx.moveTo(23,-radius);
-          ctx.lineTo(23+radius*.65,0);
-          ctx.lineTo(23,radius);
-          ctx.lineTo(23-radius*.65,0);
-          ctx.closePath();
-          break;
-        }
-        default: {
-          const angle = (i-1.4)*.64+phase;
-          const radius = 40+shift*95;
-          ctx.moveTo(Math.cos(angle)*34,Math.sin(angle)*22);
-          ctx.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius*.73);
-        }
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
   function drawFighter(fighter,now) {
     const {data,attack,guard,crouch,flash,y,x} = fighter;
     const facing = attack?.face||fighter.face;
@@ -633,7 +647,7 @@
     const kind = step?.pose || attack?.move.kind || (step?.low?'l':step?.overhead?'k':'j');
     const foot = FLOOR-y;
     ellipse(x,FLOOR+3,57-y*.10,9-y*.027,'#09081d9e');
-    if (attack?.move.bars) drawSuper(fighter,attack,x,foot,facing);
+    if (attack?.move.bars) superAnimation.aura(ctx,fighter,foot,facing);
     ctx.save();
     ctx.translate(x,foot);
     ctx.scale(facing,1);
@@ -648,7 +662,7 @@
       ctx.beginPath();ctx.ellipse(x,FLOOR+1,55,8,0,0,Math.PI);ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,FLOOR+4,66+Math.sin(now*.004)*6,10,0,.24,Math.PI-.24);ctx.globalAlpha=.25;ctx.stroke();ctx.restore();
     }
-    if (attack && motion>.23 && (!attack.move.counterOnly || attack.parried)) {
+    if (attack && !attack.move.bars && motion>.23 && (!attack.move.counterOnly || attack.parried)) {
       const antiAir = attack.move.antiAir;
       const low = kind==='l' && !antiAir;
       const height = antiAir ? 163 : low ? 48 : kind==='k' ? 155 : 125;
@@ -662,7 +676,7 @@
       ctx.lineWidth = 2;ctx.strokeStyle='#f3fbff';ctx.beginPath();ctx.ellipse(12,-2,low?82:66,low?29:46,0,-1.10,1.1);ctx.stroke();
       ctx.restore();
     }
-    if (guard || attack?.move.parry && attack.age < attack.move.parry) {
+    if (guard || attack?.move.parry && !attack.move.bars && attack.age < attack.move.parry) {
       ctx.save();ctx.strokeStyle=attack?.move.parry?'#ffb7d9':'#8fe9ff';ctx.globalAlpha=.79;ctx.shadowBlur=16;ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=3;
       ctx.beginPath();ctx.ellipse(x+facing*26,foot-(crouch?63:108),crouch?59:48,crouch?65:108,0,facing===1?-1.22:1.94,facing===1?1.22:4.34);ctx.stroke();ctx.restore();
     }
@@ -682,9 +696,16 @@
     for (const wave of match.waves) {
       ctx.save();ctx.translate(wave.x,FLOOR-wave.y);ctx.scale(Math.sign(wave.speed),1);ctx.shadowBlur=19;ctx.shadowColor=wave.owner.data.color;
       if (wave.rise) ctx.rotate(-Math.atan2(wave.rise,Math.abs(wave.speed)));
-      const size = 1+wave.hit.superBars*.29;
-      ellipse(-8,0,32*size,10*size,wave.owner.data.color);ellipse(5,0,20*size,4*size,'#edfcff');ctx.restore();
+      if (wave.hit.superBars) superAnimation.projectile(ctx,wave);
+      else {ellipse(-8,0,32,10,wave.owner.data.color);ellipse(5,0,20,4,'#edfcff');}
+      ctx.restore();
     }
+    superImpacts = superImpacts.filter(effect=>{
+      effect.age += dt;
+      if (effect.age>=.40) return false;
+      superAnimation.impact(ctx,effect,effect.age/.40);
+      return true;
+    });
     particles = particles.filter(p=>{
       p.lifetime -= dt;
       p.x += p.vx*dt;p.y += p.vy*dt;p.vy += 300*dt;

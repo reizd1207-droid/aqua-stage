@@ -66,6 +66,15 @@
     return {sequence:true,index:indexInSheet,foot:0,shift};
   }
 
+  function superFrame(fighter) {
+    const {name,...motion} = window.AquaSuperAnimation.pose(fighter.data.id,fighter.attack);
+    if (Frame[name]!==undefined) return {...motion,index:Frame[name]};
+    const [kind,phase] = name;
+    const frame = Number(phase);
+    const index = frameOrder[fighter.data.id]?.[kind]?.[frame] ?? rows[kind]*4+frame;
+    return {...motion,index,sequence:true};
+  }
+
   function locomotion(fighter,frame,style) {
     const pose = basicPose(fighter,frame);
     if (fighter.walking && [Frame.idle,Frame.step].includes(pose)) {
@@ -100,13 +109,18 @@
     const parrying = active?.move.parry && active.age<active.move.parry;
     const counterFailed = active?.move.counterOnly && !active.parried;
     const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed;
-    const drawing = canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
+    const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
+    const drawing = isSuper ? superFrame(fighter) : canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style);
     const useSequence = canSequence && drawing.sequence;
     const index = drawing.sequence && !canSequence ? basicPose(fighter,frame) : drawing.index;
     const [sx,sy,sw,sh,center] = useSequence ? sequenceData.frames[index] : baseFrames[index];
     const scale = style.size/(useSequence ? sequenceData.height : baseFrames[Frame.idle][3]);
     const width = sw*scale, height = sh*scale*(drawing.stretch||1);
-    ctx.drawImage(useSequence?sequence:base,sx,sy,sw,sh,-center*scale+drawing.shift,drawing.foot-height,width,height);
+    ctx.save();
+    ctx.translate(drawing.shift,drawing.foot);
+    if (drawing.tilt) ctx.rotate(drawing.tilt);
+    ctx.drawImage(useSequence?sequence:base,sx,sy,sw,sh,-center*scale,-height,width,height);
+    ctx.restore();
   }
 
   window.AquaAnimation = {draw, portrait:id=>source[id].badge};

@@ -8,8 +8,9 @@
   <link rel="stylesheet" href="game.css?v=6">
   <script defer src="frames.js"></script>
   <script defer src="sequences.js"></script>
-  <script defer src="animation.js?v=5"></script>
-  <script defer src="game.js?v=6"></script>
+  <script defer src="super-animation.js?v=7"></script>
+  <script defer src="animation.js?v=7"></script>
+  <script defer src="game.js?v=7"></script>
 </head>
 <body>
   <header class="topbar">
@@ -51,7 +52,7 @@
         <div class="panel-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg><h2 id="command-title">出招表</h2><small id="command-owner">COMMAND LIST</small></div>
         <div class="identity" id="identity"><div class="identity-picture"><img id="profile-picture" alt=""></div><div><small id="style">距离牵制</small><h3 id="character">浅仓透</h3><p id="tactic">用长距离踢击控场，拉开身位后用水波追击。</p></div></div>
         <div class="command-list" id="commands"></div>
-        <div class="input-note">方向以角色面向为准，按顺序快速输入。命中、受击或格挡可积累斗气，最多两格。</div>
+        <div class="input-note">先搓三个方向，再按攻击键。斜向要同时按下和横向键。方向以角色面向为准。</div>
         <div class="dummy-settings" id="dummy-settings" hidden><label for="dummy-guard">木桩防御</label><select id="dummy-guard"><option value="none">不防御</option><option value="stand">一直站防</option><option value="crouch">一直蹲防</option></select></div>
       </aside>
     </div>
@@ -65,7 +66,8 @@
     <p><b>2P</b> 用方向键移动、跳跃和下蹲，<b>0</b> 防御，<b>1 / 2 / 3</b> 依次是轻击、重击、踢击。<b>4 / 5</b> 分别发动一气和二气必杀。数字键和小键盘都可用。</p>
     <p>普通招式和连招打中对手时积累斗气，受击也会积累。格挡时双方获得少量斗气。斗气最多两格，并保留到下一回合。站在地面且能行动时可发动必杀，挥空仍会消耗斗气。</p>
     <p>按住防御键站防，加下方向则蹲防。轻击两种姿势都能挡，头顶重击和跳跃攻击要站防，下段扫踢要蹲防。雏菜的「盛夏重拍」收尾会穿过两种防御。</p>
-    <p>出招表的方向以角色面向为准。看到对手跳起时，可以站在地面输入带「对空」标记的连招。<b>Esc</b> 暂停或继续，<b>R</b> 重开。</p>
+    <p>连招依次输入三个方向，最后按一个攻击键。以面朝右的 1P 为例，<b>↓ ↘ → J</b> 是按住 <b>S</b>、加按 <b>D</b>、松开 <b>S</b>、按 <b>J</b>。朝左时左右互换，手机也可以同时按两颗方向键搓斜向。</p>
+    <p>看到对手跳起时，可以站在地面输入带「对空」标记的连招。<b>Esc</b> 暂停或继续，<b>R</b> 重开。</p>
   </dialog>
 </body>
 </html>
