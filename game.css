@@ -62,8 +62,8 @@ footer{display:flex;justify-content:space-between;gap:12px;margin:21px 0 15px;pa
 }
 .tools #subtitles{width:auto;min-width:54px;padding:0 8px;white-space:nowrap;font-size:12px}
 .tools #subtitles[aria-pressed=false]{opacity:.64}
-.ultimate-motion{grid-column:1/-1;gap:4px;flex-wrap:wrap}
-.ultimate-motion kbd{min-width:20px;height:22px}
+.super-motion{grid-column:1/-1;gap:4px;flex-wrap:wrap}
+.super-motion kbd{min-width:20px;height:22px}
 @media(max-width:560px){.tools #subtitles{min-width:0;padding-inline:5px;font-size:11px}}
 
 .stage{aspect-ratio:1456/885;min-height:0;background-position:center var(--arena-position,68%)}

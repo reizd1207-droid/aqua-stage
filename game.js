@@ -88,11 +88,13 @@
   }
   const strike = (at, range, damage, options = {}) => ({at, range, damage, ...options});
   const combo = (name, keys, note, duration, steps, options = {}) => ({name, keys: keys.split(' '), note, duration, steps, ...options});
-  const superMove = (name, bars, note, duration, reach, steps, options = {}) => ({name, bars, note, duration, reach, steps, ...options});
-  const ultimateMove = (name,motion,note,duration,reach,opener,sequence,options={}) =>
-    superMove(name,3,note,duration,reach,[opener],{
-      motion:[...motion],sequence,...options
-    });
+  const superInputs = [['236236','J'],['214214','K'],['236236','K']];
+  const superMove = (name, bars, note, duration, reach, steps, options = {}) => {
+    const [motion,button] = superInputs[bars-1];
+    return {name, bars, note, duration, reach, steps, motion:[...motion], button, ...options};
+  };
+  const ultimateMove = (name,note,duration,reach,opener,sequence,options={}) =>
+    superMove(name,3,note,duration,reach,[opener],{sequence,...options});
   const fighters = [
     {id:'koito', name:'福丸小糸', style:'轻击抢招', color:'#b7a8ff', card:'#54498a', hp:149, speed:284, airSpeed:1.16, jumpSpeed:645,
       tactic:'用轻击抢近身，跳起后快速调整方向，也能用空中突进缩短距离。',
@@ -100,10 +102,10 @@
       attacks:{j:[.075,108,6,.27], k:[.215,129,13,.48], l:[.16,138,9,.52]},
       combos:[
         combo('泡影三连','2 3 6 J','两次贴身轻击后接下段扫踢，命中可扫倒对手。',.75,[strike(.12,116,6,{dash:39}),strike(.25,126,7),strike(.44,146,11,{push:48,low:true,knockdown:true})]),
-        combo('花沫空步','2 1 4 K','跳起后向前突进，接一记空中踢。每次起跳可用一次。',.46,[
+        combo('花沫空步','2 1 4 L','跳起后向前突进，接一记空中踢。每次起跳可用一次。',.46,[
           strike(.25,113,11,{airRange:[-146,70],overhead:true,pose:'l',push:37})],
           {airDash:{duration:.22,speed:720,minHeight:50}}),
-        combo('泡影追空','6 2 3 L','贴身轻跃，先挑起跳来的对手，再追上一脚。',.65,[
+        combo('泡影追空','6 2 3 K','贴身轻跃，先挑起跳来的对手，再追上一脚。',.65,[
           strike(.10,111,7,{dash:25,hop:295,airRange:[32,190],launch:215,push:9}),
           strike(.28,128,10,{dash:24,airRange:[22,196],pose:'l',push:57})],{antiAir:true,reach:128})],
       supers:[
@@ -112,7 +114,7 @@
         superMove('Ripple Step',2,'先小步退开，再折返扫低，接一记头顶踢。',1.05,195,[
           strike(.08,0,0,{dash:-78}),strike(.32,127,10,{dash:160,low:true,push:11}),
           strike(.52,148,13,{dash:32,overhead:true,pose:'l',push:18}),strike(.71,140,13,{dash:18,push:69})]),
-        ultimateMove('Starstep','236236','滑步贴近后交替出掌，最后抬膝侧踢，挑飞对手。',.59,198,
+        ultimateMove('Starstep','滑步贴近后交替出掌，最后抬膝侧踢，挑飞对手。',.59,198,
           strike(.13,112,0,{dash:86,fraction:.05,pose:'j',push:8}),
           {duration:2.12,hits:[[.65,.06],[.99,.07],[1.47,.10]],push:74,launch:185})]},
     {id:'toru', name:'浅仓透', style:'距离牵制', color:'#77ebff', card:'#246f8d', hp:152, speed:245,
@@ -132,7 +134,7 @@
           strike(.24,0,9,{wave:710,waveHeight:67,push:24,pose:'k'}),
           strike(.49,0,12,{wave:710,low:true,push:26}),
           strike(.78,0,17,{wave:710,waveHeight:76,overhead:true,push:97})]),
-        ultimateMove('Blue Hour','214214','先掷出一道横浪。命中后，暗潮相继涌来并把对手卷倒。',.68,1000,
+        ultimateMove('Blue Hour','先掷出一道横浪。命中后，暗潮相继涌来并把对手卷倒。',.68,1000,
           strike(.19,0,0,{wave:845,waveHeight:73,fraction:.06,pose:'k',push:8}),
           {duration:2.32,hits:[[.68,.07],[1.12,.08],[1.71,.09]],push:105,down:true})]},
     {id:'madoka', name:'樋口円香', style:'守势反击', color:'#ff9abb', card:'#7c3c63', hp:157, speed:234, defense:.13,
@@ -142,7 +144,7 @@
       combos:[
         combo('镜海返照','2 3 6 J','先进入招架。触发后会追加更强的反击。',1.04,[strike(.53,145,12),strike(.76,172,8,{push:60})],{parry:.53,parryBonus:7}),
         combo('退潮弧光','2 3 6 L','拉出距离后回身，收尾把对手击退。',.91,[strike(.11,0,0,{dash:-52}),strike(.38,143,10,{dash:63}),strike(.59,171,14,{push:103})]),
-        combo('空镜返身','2 3 6 K','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
+        combo('空镜返身','6 2 3 K','接住跳跃近身攻击才会出手，连续两击把对手送远。',.95,[
           strike(.36,145,9,{airRange:[0,210],launch:225,pose:'k',push:16}),
           strike(.55,174,13,{airRange:[0,225],push:103})],{antiAir:true,reach:160,parry:.36,parryAir:true,counterOnly:true})],
       supers:[
@@ -152,7 +154,7 @@
         superMove('Silent Mirror',2,'延长招架窗口。成功后挥出镜浪，近身会多中一击。',1.19,900,[
           strike(.55,155,13,{pose:'k',push:18}),strike(.72,0,26,{wave:825,waveHeight:70,push:115,pose:'k'})],
           {parry:.55,counterOnly:true}),
-        ultimateMove('Mirror Verdict','632146','起手可招架一击。转肩切掌接斜向上挑，最后跨步双掌击退对手。',.75,213,
+        ultimateMove('Mirror Verdict','起手可招架一击。转肩切掌接斜向上挑，最后跨步双掌击退对手。',.75,213,
           strike(.28,159,0,{dash:54,pose:'j',fraction:.07,push:8}),
           {duration:2.24,hits:[[.70,.07],[1.05,.08],[1.59,.10]],push:91},{parry:.28})]},
     {id:'hinana', name:'市川雏菜', style:'突进压制', color:'#ffcb88', card:'#8d5839', hp:151, speed:241,
@@ -162,7 +164,7 @@
       combos:[
         combo('浪尖节拍','2 3 6 L','突进起手带一次霸体，接两段贴身压制。',.90,[strike(.22,126,7,{dash:69}),strike(.39,132,7,{dash:25}),strike(.59,144,10,{push:63})],{armor:1,armorUntil:.30}),
         combo('盛夏重拍','2 1 4 K','轻击贴近后接下砸，最后一击可破防。',1.00,[strike(.13,111,7,{dash:43}),strike(.39,131,9,{dash:18,overhead:true}),strike(.64,147,12,{overhead:true,unblockable:true,push:74})]),
-        combo('晴空拍落','6 2 3 J','顶住一次攻击，向上重拍截空，再把对手拍倒。',.92,[
+        combo('晴空拍落','6 2 3 K','顶住一次攻击，向上重拍截空，再把对手拍倒。',.92,[
           strike(.23,139,10,{dash:29,airRange:[24,225],launch:275,pose:'k',push:10}),
           strike(.44,156,14,{dash:24,airRange:[16,240],pose:'k',push:100,knockdown:true})],{antiAir:true,reach:162,armor:1,armorUntil:.33})],
       supers:[
@@ -171,7 +173,7 @@
         superMove('Heatwave',2,'突进起手能扛两击，接下段、轻击和头顶重拍。',1.17,272,[
           strike(.26,137,9,{dash:135,low:true,push:12}),strike(.43,136,8,{dash:24,push:12}),
           strike(.62,153,20,{dash:28,overhead:true,push:110})],{armor:2,armorUntil:.34}),
-        ultimateMove('Solar Encore','412364','带霸体低位突进。双掌上挑后跃起，在落地的重拍将对手击倒。',.78,254,
+        ultimateMove('Solar Encore','带霸体低位突进。双掌上挑后跃起，在落地的重拍将对手击倒。',.78,254,
           strike(.235,133,0,{dash:121,low:true,fraction:.075,push:9}),
           {duration:2.42,hits:[[.76,.075],[1.18,.085],[1.80,.115]],push:119,down:true},
           {armor:2,armorUntil:.31})]}
@@ -188,6 +190,15 @@
   const directionNames = {'1':'后下','2':'下','3':'前下','4':'后','6':'前'};
   const directionKeys = new Set(['a','s','d']);
   const MOTION_WINDOW = .95, ATTACK_WINDOW = .39, ULTIMATE_WINDOW = 1.55;
+  const motionPatterns = {
+    '236':/236$/,
+    '214':/214$/,
+    '623':/(?:(?:63?23|323)6?|636)$/,
+    // A double quarter circle needs both cardinals twice and at least one diagonal.
+    // Also allow the diagonal that can occur while rolling back to down between circles.
+    '236236':/2(?:363?23?6|63?236)$/,
+    '214214':/2(?:141?21?4|41?214)$/
+  };
   const firstKeys = {KeyA:'a',KeyD:'d',Space:'w',KeyS:'s',KeyI:'i',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',KeyO:'o',KeyP:'p',KeyH:'h'};
   const secondKeys = {ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',Digit0:'i',Digit1:'j',Digit2:'k',Digit3:'l',Digit4:'u',Digit5:'o',Digit6:'h',Digit7:'p',Numpad0:'i',Numpad1:'j',Numpad2:'k',Numpad3:'l',Numpad4:'u',Numpad5:'o',Numpad6:'h',Numpad7:'p'};
   const cpuNames = ['j','k','l'];
@@ -212,14 +223,14 @@
     return direction===0?'':String(5+direction);
   }
   function matchesMotion(history,directions,now,window=MOTION_WINDOW) {
-    const expected=directions.join(''), count=directions.length;
+    const pattern=motionPatterns[directions.join('')];
     const matchesAt = end => {
-      if (end<count) return false;
-      const steps=history.slice(end-count,end);
-      return now-steps[0].time<=window && now-steps.at(-1).time<=ATTACK_WINDOW &&
-        steps.map(step=>step.direction).join('')===expected;
+      if (now-history[end-1].time>ATTACK_WINDOW) return false;
+      const sequence=history.slice(0,end).map(step=>step.direction).join('');
+      const matched=pattern.exec(sequence);
+      return matched!==null && now-history[matched.index].time<=window;
     };
-    if (history.length<count) return false;
+    if (history.length<3) return false;
     if (matchesAt(history.length)) return true;
     const last = history.at(-1), diagonal = history.at(-2);
     // Accept a quick attack after releasing one half of the last diagonal.
@@ -299,9 +310,11 @@
         this.startSuper(player,superIndex,superIndex===2 ? QUICK_ULTIMATE_DAMAGE : 1);
         return;
       }
-      if (key==='k' && meterTotal(player)>=MAX_METER-1e-8 &&
-          matchesMotion(input.history,player.data.supers[2].motion,this.elapsed,ULTIMATE_WINDOW) &&
-          this.startSuper(player,2)) return;
+      if (basicNames[key] && !player.attack && player.y===0) {
+        const commandSuper=player.data.supers.findIndex(move=>move.button.toLowerCase()===key &&
+          meterTotal(player)+1e-8>=move.bars*BAR && matchesMotion(input.history,move.motion,this.elapsed,ULTIMATE_WINDOW));
+        if (commandSuper!==-1 && this.startSuper(player,commandSuper)) return;
+      }
       if (key === 'w' && player.y === 0 && !player.attack) jump(player);
       const special = basicNames[key] && !player.attack?.special && player.data.combos.find(move =>
         move.keys[3]===key.toUpperCase() && (!move.antiAir || player.y===0) &&
@@ -332,7 +345,7 @@
     recordDirection(input,face,previous,release) {
       const direction = motionDirection(input.keys,face);
       if (!direction || direction===previous) return;
-      input.history = input.history.filter(entry=>this.elapsed-entry.time<=ULTIMATE_WINDOW).slice(-6);
+      input.history = input.history.filter(entry=>this.elapsed-entry.time<=ULTIMATE_WINDOW).slice(-7);
       input.history.push({direction,time:this.elapsed,release});
     }
     checkDashTap(fighter,input,key) {
@@ -1102,20 +1115,23 @@
     $('profile-picture').src = animation.portrait(fighter.id);
     const arrowKeys = motion=>motion.map(key=>`<kbd aria-label="${directionNames[key]}" title="${directionNames[key]}">${labels[key]}</kbd>`).join('<span aria-hidden="true">·</span>');
     const combos = fighter.combos.map(move=>{
-      const [first,second,third,attack] = move.keys;
-      const arrows = arrowKeys([first,second,third]);
+      const arrows = arrowKeys(move.keys.slice(0,-1));
+      const attack = move.keys.at(-1);
       const airLabel = move.antiAir ? '对空' : move.airDash ? '空中' : '';
       return `<div class="command${airLabel?' air-command':''}"><div class="command-name">${airLabel?`<span class="air-label">${airLabel}</span>`:''}${move.name}</div><div class="command-input">${arrows}<span aria-hidden="true">·</span><kbd class="bright">${labels[attack]}</kbd></div><p>${move.note}</p></div>`;
     });
     const supers = fighter.supers.map((move,index)=>{
       const key=viewing===1 ? local?[4,5,7][index]:'' : SUPER_KEYS[index].toUpperCase();
       const name=`<div class="command-name"><span class="super-cost">${move.bars} 气</span>${move.name}</div>`;
-      const button=key?`<kbd class="meter-key">${key}</kbd>`:'';
-      if (!move.motion) return `<div class="command super-command">${name}${button}<p>${move.note}</p></div>`;
-      const afterOpener=move.sequence.hits.reduce((sum,[,fraction])=>sum+fraction,0);
-      const percentage=Math.round((move.steps[0].fraction+afterOpener)*ULTIMATE_DAMAGE_SCALE*1000)/10;
-      const quickPercent=Number((percentage*QUICK_ULTIMATE_DAMAGE).toFixed(2));
-      return `<div class="command super-command">${name}${button}<div class="command-input ultimate-motion">${arrowKeys(move.motion)}<kbd class="bright">${labels.K}</kbd></div><p>指令版 ${percentage}% · 一键版 ${quickPercent}%（最大体力的基础伤害比例）。${move.note}</p></div>`;
+      const button=key?`<kbd class="meter-key" aria-label="快捷键 ${key}" title="快捷键">${key}</kbd>`:'';
+      let note = move.note;
+      if (move.sequence) {
+        const afterOpener=move.sequence.hits.reduce((sum,[,fraction])=>sum+fraction,0);
+        const percentage=Math.round((move.steps[0].fraction+afterOpener)*ULTIMATE_DAMAGE_SCALE*1000)/10;
+        const quickPercent=Number((percentage*QUICK_ULTIMATE_DAMAGE).toFixed(2));
+        note = `指令版 ${percentage}% · 一键版 ${quickPercent}%（最大体力的基础伤害比例）。${note}`;
+      }
+      return `<div class="command super-command">${name}${button}<div class="command-input super-motion">${arrowKeys(move.motion)}<span aria-hidden="true">·</span><kbd class="bright">${labels[move.button]}</kbd></div><p>${note}</p></div>`;
     });
     const throwKey = viewing===1 ? local?'6':'' : 'H';
     const throwCommand = `<div class="command throw-command"><div class="command-name"><span class="air-label">投技</span>${fighter.throw.name}${throwKey?`<kbd class="bright">${throwKey}</kbd>`:''}</div><p>贴身抓住站立或蹲着的对手，摔倒并造成 ${fighter.throw.damage} 点基础伤害。${fighter.throw.reverse?'投中会换边。':''}</p></div>`;
