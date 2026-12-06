@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const W = 1456, H = 885, FLOOR = 777, ROUND_TIME = 60;
-  const JUMP_SCALE = 1.3, JUMP_MOTION_SCALE = Math.sqrt(JUMP_SCALE);
+  const JUMP_SCALE = 1.3, TAKEOFF_SCALE = Math.sqrt(JUMP_SCALE);
+  const AIR_STEER_SCALE = 1.5/TAKEOFF_SCALE;
   const JUMP_SPEED = 620, GRAVITY = 1100, AERIAL_LIMIT = 225*JUMP_SCALE;
   const FRAME_TIME = 1/60, THROW_RECOVERY = .45, TECH_WINDOW = .17;
   const QUICK_SUPER_DAMAGE = .8;
@@ -25,10 +26,23 @@
     if (fighter.guard) return size.guard;
     return fighter.walking ? size.walk : size.idle+3;
   }
-  function strikeHeightOverlaps(step,owner,target,antiAir) {
+  function protectedFrom(fighter,property,now) {
+    const attack=fighter.attack;
+    return attack?.move[property] && now-attack.startedAt<=attack.move[property]+1e-8;
+  }
+  function vulnerableTop(target,now) {
+    const top=headHeight(target);
+    return protectedFrom(target,'upperInvuln',now) ? target.y+(top-target.y)*.48 : top;
+  }
+  function strikeHeightOverlaps(step,owner,target,antiAir,now) {
     if (antiAir && target.y<=0) return false;
+    if (owner.y>0 && protectedFrom(target,'airInvuln',now)) return false;
     const bottom=owner.y+(step.airRange ? step.airRange[0]-HIT_HEIGHT_PAD : 0);
     const top=owner.y+(step.airRange?.[1]??96)+HIT_HEIGHT_PAD;
+    if (protectedFrom(target,'upperInvuln',now)) {
+      const contact=step.airRange ? bottom : owner.y+(step.low?0:owner.y>0?50:step.overhead?148:136);
+      if (contact>vulnerableTop(target,now)) return false;
+    }
     return target.y<=top && headHeight(target)>=bottom;
   }
   function waveHeightOverlaps(target,height) {
@@ -48,12 +62,12 @@
     const time=Math.max(horizontal[0],vertical[0]);
     return time<=Math.min(horizontal[1],vertical[1]) ? time : null;
   }
-  function waveHitTime(wave,dt) {
+  function waveHitTime(wave,dt,now) {
     const target=wave.target;
     if (target.down || target.hp<=0 || wave.rise && target.y<=15) return null;
     return firstOverlap(
       overlapInterval(wave.x-target.x,wave.speed,-WAVE_HALF_WIDTH,WAVE_HALF_WIDTH,dt),
-      overlapInterval(wave.y,wave.rise,waveHitFloor(target),headHeight(target),dt)
+      overlapInterval(wave.y,wave.rise,waveHitFloor(target),vulnerableTop(target,now),dt)
     );
   }
   function waveClashTime(a,b,dt) {
@@ -105,9 +119,10 @@
         combo('花沫空步','2 1 4 L','跳起后向前突进，接一记空中踢。每次起跳可用一次。',.46,[
           strike(.25,113,11,{airRange:[-146,70],overhead:true,pose:'l',push:37})],
           {airDash:{duration:.22,speed:720,minHeight:50}}),
-        combo('泡影追空','6 2 3 K','贴身轻跃，先挑起跳来的对手，再追上一脚。',.65,[
-          strike(.10,111,7,{dash:25,hop:295,airRange:[32,190],launch:215,push:9}),
-          strike(.28,128,10,{dash:24,airRange:[22,196],pose:'l',push:57})],{antiAir:true,reach:128})],
+        combo('星跃升龙拳','6 2 3 K','压低重心后起跳出拳。近身两段命中击倒，前 8 帧回避空中打击，落地有破绽。',55/60,[
+          strike(6/60,106,10.5,{until:9/60,dash:15,hop:338,airRange:[32,198],launch:240,push:5}),
+          strike(9/60,108,9,{until:16/60,airRange:[75,240],push:61,knockdown:true})],
+          {antiAir:true,groundContact:true,frontOnly:true,shoryuken:true,airInvuln:8/60,reach:121})],
       supers:[
         superMove('Skip',1,'短距离抢招，滑步贴身打出三记轻击。',.68,177,[
           strike(.08,112,6,{dash:65}),strike(.22,119,7,{push:10}),strike(.37,134,10,{push:44})]),
@@ -215,8 +230,7 @@
     fighter.y = Math.max(fighter.y,.1);
     fighter.vy = Math.min(speed,Math.sqrt(2*GRAVITY*Math.max(0,AERIAL_LIMIT-fighter.y)));
   };
-  // With constant gravity, scaling both takeoff speed and air steering by √1.3 scales height and range by 1.3.
-  const jump = fighter => rise(fighter,(fighter.data.jumpSpeed||JUMP_SPEED)*JUMP_MOTION_SCALE);
+  const jump = fighter => rise(fighter,(fighter.data.jumpSpeed||JUMP_SPEED)*TAKEOFF_SCALE);
   function motionDirection(keys,face) {
     const direction = horizontal(keys)*face;
     if (keys.has('s')) return String(2+direction);
@@ -265,7 +279,7 @@
     makeFighter(index,x,face) {
       const data = fighters[index];
       return {data,x,face,hp:data.hp,meter:0,reserve:0,y:0,vy:0,stun:0,flash:0,attack:null,guard:false,fullGuard:false,
-        guardFacing:0,guardUntil:0,crouch:false,walking:false,walkDistance:0,walkDirection:face,
+        guardFacing:0,guardUntil:0,blockUntil:0,crouch:false,walking:false,walkDistance:0,walkDirection:face,
         dash:null,airDashUsed:false,down:null,wake:0};
     }
     start() {
@@ -289,7 +303,7 @@
       const player = this.fighters[index];
       const previousDirection = motionDirection(input.keys,player.face);
       input.keys.add(key);
-      if (this.cinematic) return;
+      if (this.cinematic || this.elapsed<player.blockUntil) return;
       if (key==='h') {
         input.history = [];
         if (this.grapple?.target===player && this.grapple.age<=TECH_WINDOW) this.breakThrow();
@@ -325,7 +339,11 @@
         input.hitCount = 0;
         this.startAttack(player,special,true);
       } else if (basicNames[key] && !player.attack) {
-        this.startBasic(player,key);
+        if (key==='j' && player.y===0 && motionDirection(input.keys,player.face)==='6') {
+          const [,reach,damage]=player.data.attacks.j;
+          this.startAttack(player,{name:'迎空轻击',kind:'j',antiAir:true,upperInvuln:11/60,duration:30/60,
+            steps:[strike(7/60,reach,damage+2,{until:12/60,airRange:[96,235],launch:160,push:31})]});
+        } else this.startBasic(player,key);
       }
     }
     keyUp(key, index=0) {
@@ -402,7 +420,7 @@
       fighter.guard = false;
       fighter.fullGuard = false;
       fighter.crouch = false;
-      fighter.attack = {move,special,age:0,index:0,armor:move.armor||0,parried:false,face:fighter.face};
+      fighter.attack = {move,special,age:0,startedAt:this.elapsed,index:0,armor:move.armor||0,parried:false,face:fighter.face};
       if (move.bars) this.emit('super',{fighter,move});
       else if (special) this.emit('combo',{fighter,name:move.name});
       return true;
@@ -614,22 +632,22 @@
       const step=attack?.move.steps[attack.index];
       if ((step?.damage || step?.fraction) && !step.wave && step.at-attack.age<.24 &&
           inStrikeRange((fighter.x-opponent.x)*attack.face,step.range+Math.max(0,step.dash||0)+40) &&
-          strikeHeightOverlaps(step,opponent,fighter,attack.move.antiAir)) return true;
+          strikeHeightOverlaps(step,opponent,fighter,attack.move.antiAir && !attack.move.groundContact,this.elapsed)) return true;
       return this.waves.some(wave=>wave.target===fighter && Math.abs(wave.x-fighter.x)<133 &&
         (fighter.x-wave.x)*Math.sign(wave.speed)>=-WAVE_HALF_WIDTH && waveHeightOverlaps(fighter,wave.y));
     }
     updatePlayer(fighter,input,dt,opponent) {
-      if (fighter.attack || fighter.stun>0 || fighter.down || fighter.hp<=0) return;
+      if (fighter.attack || fighter.stun>0 || fighter.down || fighter.hp<=0 || this.elapsed<fighter.blockUntil) return;
       if (fighter.dash) {this.advanceDash(fighter,dt);return;}
       const {keys} = input;
       const direction=horizontal(keys);
       const grounded=fighter.y===0;
-      const back=grounded && direction===-fighter.face;
+      const back=direction===-fighter.face;
       this.spendFullGuard(fighter,grounded && keys.has('i'),dt);
       fighter.guard = fighter.fullGuard || back && this.guardThreat(fighter,opponent);
       fighter.guardFacing = fighter.face;
       fighter.crouch = keys.has('s') && fighter.y===0;
-      const airSpeed = grounded ? 1 : (fighter.data.airSpeed||1)*JUMP_MOTION_SCALE;
+      const airSpeed = grounded ? 1 : (fighter.data.airSpeed||1)*AIR_STEER_SCALE;
       this.moveFighter(fighter,(fighter.guard || fighter.crouch ? 0 : direction)*fighter.data.speed*airSpeed*WALK_SCALE,dt);
     }
     tick(dt) {
@@ -689,7 +707,7 @@
       const cpu=this.cpu;
       this.cpuWait -= dt;
       this.cpuGuard = Math.max(0,this.cpuGuard-dt);
-      if (rival.attack || rival.stun>0 || rival.down || rival.hp<=0) return;
+      if (rival.attack || rival.stun>0 || rival.down || rival.hp<=0 || this.elapsed<rival.blockUntil) return;
       if (rival.dash) {this.advanceDash(rival,dt);return;}
       const stride=rival.data.speed*WALK_SCALE;
       const gap = Math.abs(rival.x-player.x);
@@ -704,7 +722,7 @@
         const [windup,reach] = rival.data.attacks.j;
         const strikeHeight = rival.y+(rival.vy-GRAVITY*windup/2)*windup-player.y;
         if (rival.vy<0 && gap<=reach && strikeHeight>0 && strikeHeight<85) this.startBasic(rival,'j');
-        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.84*(rival.data.airSpeed||1)*JUMP_MOTION_SCALE,dt);
+        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.84*(rival.data.airSpeed||1)*AIR_STEER_SCALE,dt);
         return;
       }
       if (player.down) {
@@ -793,21 +811,26 @@
         const dashTime = Math.min(dt,airDash.duration-active.age);
         this.moveFighter(owner,active.face*airDash.speed,dashTime);
       }
+      const lastAge=active.age;
       active.age += dt;
       const steps = active.move.steps;
-      while (active.index<steps.length && active.age>=steps[active.index].at) {
-        const step = steps[active.index++];
+      while (active.index<steps.length && active.age+1e-8>=steps[active.index].at) {
+        const index=active.index++;
+        const step = steps[index];
+        if (step.until && active.age+1e-8>=step.until && lastAge+1e-8>=step.at) continue;
+        const starting=active.lastStep!==index;
+        active.lastStep=index;
         if (active.move.counterOnly && !active.parried) continue;
         if (airDash && owner.y===0) continue;
-        if (step.hop) rise(owner,step.hop);
-        if (step.dash) {
+        if (starting && step.hop) rise(owner,step.hop);
+        if (starting && step.dash) {
           const gap = (target.x-owner.x)*active.face;
           const dash = step.dash>0 && gap>=0 ? Math.min(step.dash,Math.max(0,gap-42)) : step.dash;
           this.moveTo(owner,owner.x+dash*active.face);
         }
         const delta = (target.x-owner.x)*active.face;
         if (!step.damage && !step.fraction) continue;
-        this.emit('swing',{fighter:owner,kind:active.move.kind||'special',antiAir:active.move.antiAir});
+        if (starting) this.emit('swing',{fighter:owner,kind:active.move.kind||'special',antiAir:active.move.antiAir});
         const damage = (step.fraction ? target.data.hp*step.fraction*ULTIMATE_DAMAGE_SCALE*(active.move.damageScale??1) : step.damage) +
           (active.parried?(active.move.parryBonus||0):0);
         const hit = {...step,damage,superBars:active.move.bars||0,damageScale:active.move.damageScale,
@@ -815,8 +838,14 @@
         if (step.wave) {
           this.waves.push({owner,target,age:0,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,rise:step.rise||0,hit});
         } else {
-          if (strikeHeightOverlaps(step,owner,target,active.move.antiAir) &&
-              inStrikeRange(delta,step.range+(active.parried?48:0))) this.resolveHit(contacts,owner,target,hit,active.face);
+          if (strikeHeightOverlaps(step,owner,target,active.move.antiAir && !active.move.groundContact,this.elapsed) &&
+              (!active.move.frontOnly || delta>=0) && inStrikeRange(delta,step.range+(active.parried?48:0))) {
+            if (active.move.shoryuken) hit.blockUntil=active.startedAt+27/60;
+            this.resolveHit(contacts,owner,target,hit,active.face);
+          } else if (step.until && active.age+1e-8<step.until) {
+            active.index=index;
+            break;
+          }
         }
       }
       if (active.age >= active.move.duration) owner.attack = null;
@@ -826,7 +855,7 @@
       const events=[];
       for (let i=0;i<this.waves.length;i++) {
         const wave=this.waves[i];
-        const hit=waveHitTime(wave,dt);
+        const hit=waveHitTime(wave,dt,this.elapsed);
         if (hit!==null) events.push({time:hit,wave});
         for (let j=i+1;j<this.waves.length;j++) {
           const other=this.waves[j];
@@ -875,11 +904,12 @@
       }
       const level = hitLevel(step);
       const input=this.inputs[this.fighters.indexOf(target)];
-      const canGuard=target.y===0 && !target.attack && !target.stun && !target.dash && !target.dashing;
+      const airborne=target.y>0;
+      const canGuard=!target.attack && !target.stun && !target.dash && !target.dashing;
       const backHeld=horizontal(input.keys)===-target.face;
-      const crouch=target.crouch || backHeld && input.keys.has('s');
+      const crouch=!airborne && (target.crouch || backHeld && input.keys.has('s'));
       const correctStance=level==='ordinary' || (level==='low'?crouch:!crouch);
-      const full=canGuard && target.fullGuard;
+      const full=canGuard && !airborne && target.fullGuard;
       const attemptedGuard=canGuard && (full || backHeld || target.guard && (!target.guardFacing || target.guardFacing===target.face));
       const blocked=full || attemptedGuard && correctStance && !step.unblockable;
       const baseDamage=blocked ? step.damage*(target.data.defense||.24) : step.damage;
@@ -893,6 +923,7 @@
       if (blocked) {
         target.guard=true;
         target.guardUntil=this.elapsed+.14;
+        if (step.blockUntil) target.blockUntil=Math.max(target.blockUntil,step.blockUntil);
       }
       const armored = defender?.armor>0 && defender.age<(defender.move.armorUntil??Infinity);
       if (!blocked && armored) defender.armor--;
@@ -918,7 +949,7 @@
         input.lastHit = this.elapsed;
       }
       this.emit(blocked?'block':'hit',{fighter:target,owner,breakGuard:Boolean(step.unblockable&&!blocked),
-        wrongGuard:attemptedGuard&&!correctStance&&!full,fullGuard:full,level,damage,superBars:step.superBars});
+        airGuard:airborne && blocked,wrongGuard:attemptedGuard&&!correctStance&&!full,fullGuard:full,level,damage,superBars:step.superBars});
       if (!blocked && step.ultimate && owner.hp>0) this.beginUltimate(owner,target,face,step.ultimate);
     }
     endRound() {
@@ -1060,8 +1091,8 @@
       if (type==='parry') notify('招架成功');
       if (event.fullGuard) notify('完全防御',{duration:650});
       else if (event.breakGuard && (mode==='local' || fighter===match.fighters[1])) notify('破防重击');
-      else if (event.wrongGuard) notify(event.level==='low'?'下段穿过站防':'头顶攻击穿过蹲防');
-      else if (type==='block') notify(fighter.crouch?'蹲防成功':'站防成功');
+      else if (event.wrongGuard) notify(event.level==='low'?(fighter.y>0?'下段穿过空防':'下段穿过站防'):'头顶攻击穿过蹲防');
+      else if (type==='block') notify(event.airGuard?'空防成功':fighter.crouch?'蹲防成功':'站防成功');
     }
     if (type==='refill') notify('训练对手体力恢复');
     if (type==='result') {
@@ -1158,7 +1189,8 @@
     });
     const throwKey = viewing===1 ? local?'6':'' : 'H';
     const throwCommand = `<div class="command throw-command"><div class="command-name"><span class="air-label">投技</span>${fighter.throw.name}${throwKey?`<kbd class="bright">${throwKey}</kbd>`:''}</div><p>贴身抓住站立或蹲着的对手，摔倒并造成 ${fighter.throw.damage} 点基础伤害。${fighter.throw.reverse?'投中会换边。':''}</p></div>`;
-    $('commands').innerHTML = [...combos,throwCommand,...supers].join('');
+    const antiAirCommand = `<div class="command air-command"><div class="command-name"><span class="air-label">对空</span>迎空轻击</div><div class="command-input">${arrowKeys(['6'])}<span>＋</span><kbd class="bright">${labels.J}</kbd></div><p>在地面按住前再按轻击。前 11 帧上半身无敌，低位攻击仍能命中。</p></div>`;
+    $('commands').innerHTML = [antiAirCommand,...combos,throwCommand,...supers].join('');
     for (const [index,button] of [...$('roster-cards').children].entries()) {
       button.setAttribute('aria-pressed',index===picked);
       button.classList.toggle('first-pick',index===selected[0]);

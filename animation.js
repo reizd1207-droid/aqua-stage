@@ -30,8 +30,22 @@
     return sheets[id] ||= {base:image(entry.sheet,entry.sheetFallback,'high')};
   }
   function loadState(id) {
-    const {base} = prepare(id);
+    const sprite = prepare(id);
+    const {base} = sprite;
+    if (id==='koito' && base.naturalWidth) prepareUppercut(sprite);
     return base.naturalWidth?'ready':base.complete?'failed':'loading';
+  }
+  function prepareUppercut(sprite) {
+    return sprite.uppercut ||= image(source.koito.uppercut || 'assets/koito-shoryuken.webp',null,'low');
+  }
+  // Each cel is registered to the same hip axis and the actor's current foot height.
+  const uppercutFrames = [0,2,5,8,13,24,33,42,49];
+  function drawUppercut(ctx,atlas,age,size) {
+    const time = age*60;
+    let pose = 0;
+    while (pose+1<uppercutFrames.length && time>=uppercutFrames[pose+1]) pose++;
+    const scale = size/347;
+    ctx.drawImage(atlas,(pose%3)*320,Math.floor(pose/3)*414,320,414,-168*scale,-412*scale,320*scale,414*scale);
   }
   function retry(id) {
     const {sheet,sheetFallback} = source[id];
@@ -185,6 +199,8 @@
     let drawing;
     if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
     else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
+    else if (!frame.victory && !fighter.stun && id==='koito' && active?.move.shoryuken && prepareUppercut(sprite).naturalWidth)
+      return drawUppercut(ctx,sprite.uppercut,active.age,size);
     else if (isSuper) drawing=superFrame(fighter);
     else drawing=canSequence && attacking ? attackFrame(fighter,frame,style) : locomotion(fighter,frame,style,size);
     const useSequence = canSequence && drawing.sequence;
