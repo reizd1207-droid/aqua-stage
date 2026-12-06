@@ -951,13 +951,14 @@
   const selected = [1,2];
   let difficulty = 'normal';
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
-  let subtitles=true;
+  let subtitles=true, feedbackIsSubtitle=false;
   try {subtitles=localStorage.getItem('aqua-stage-subtitles')!=='off';} catch {}
   function refreshSubtitles() {
     const button=$('subtitles');
     button.setAttribute('aria-pressed',subtitles);
     button.textContent=subtitles?'字幕 开':'字幕 关';
     $('super-callout').hidden=!subtitles;
+    if (!subtitles && feedbackIsSubtitle) $('feedback').textContent='';
   }
   let feedbackUntil = 0, superUntil = 0, shake = 0, particles = [], superImpacts = [];
 
@@ -978,9 +979,11 @@
     oscillator.connect(gain).connect(audio.destination);
     oscillator.start(time);oscillator.stop(time+.17);
   }
-  function notify(message, ms=1250) {
+  function notify(message,{duration=1250,subtitle=false}={}) {
+    if (subtitle && !subtitles) return;
+    feedbackIsSubtitle=subtitle;
     $('feedback').textContent = message;
-    feedbackUntil = performance.now()+ms;
+    feedbackUntil = performance.now()+duration;
   }
   function burst(x,y,color,count,size) {
     for(let i=0;i<count;i++) {
@@ -991,7 +994,7 @@
   function handleEvent(type,event) {
     if (type==='super' && event.move.bars===3) return;
     tone(type);
-    if (type==='meter-low') notify(`需要 ${event.bars} 格斗气`,800);
+    if (type==='meter-low') notify(`需要 ${event.bars} 格斗气`,{duration:800});
     if (type==='ultimate-scene') {
       $('super-callout').textContent='';
       $('feedback').textContent='';
@@ -1012,8 +1015,10 @@
     }
     if (type==='combo') {
       const index = match.fighters.indexOf(event.fighter);
-      if (mode==='local') notify(`${index+1}P · ${event.name}`);
-      else if (index===0) notify(event.name);
+      if (mode==='local' || index===0) {
+        const caption=mode==='local' ? `${index+1}P · ${event.name}` : event.name;
+        notify(caption,{subtitle:true});
+      }
       burst(event.fighter.x,FLOOR-event.fighter.y-110,event.fighter.data.color,22,1);
     }
     if (type==='swing') {
@@ -1023,16 +1028,16 @@
     }
     if (type==='wave-clash') burst(event.x,FLOOR-event.y,'#dff9ff',13,1.2);
     if (type==='throw-catch') {
-      if (mode==='local' || event.target===match.fighters[0]) notify('按投拆投',240);
+      if (mode==='local' || event.target===match.fighters[0]) notify('按投拆投',{duration:240});
       burst((event.owner.x+event.target.x)/2,FLOOR-111,event.owner.data.color,11,1.4);
     }
     if (type==='throw-tech') {
       notify('拆投成功');
       burst((event.owner.x+event.fighter.x)/2,FLOOR-112,'#aee6ff',26,2);
     }
-    if (type==='throw-whiff' && (mode==='local' || event.fighter===match.fighters[0])) notify('投技挥空',550);
+    if (type==='throw-whiff' && (mode==='local' || event.fighter===match.fighters[0])) notify('投技挥空',{duration:550});
     if (type==='throw-hit') {
-      notify(event.name);
+      notify(event.name,{subtitle:true});
       shake=7;
     }
     if (type==='knockdown-land') {
@@ -1050,7 +1055,7 @@
         shake = event.superBars===2?8:5;
       }
       if (type==='parry') notify('招架成功');
-      if (event.fullGuard) notify('完全防御',650);
+      if (event.fullGuard) notify('完全防御',{duration:650});
       else if (event.breakGuard && (mode==='local' || fighter===match.fighters[1])) notify('破防重击');
       else if (event.wrongGuard) notify(event.level==='low'?'下段穿过站防':'头顶攻击穿过蹲防');
       else if (type==='block') notify(fighter.crouch?'蹲防成功':'站防成功');
@@ -1155,7 +1160,7 @@
     $('training-meter').disabled = false;
     $('overlay').hidden = true;
     $('pause').hidden = false;
-    if (!resuming) notify(mode==='training'?'练习开始':'开演！',650);
+    if (!resuming) notify(mode==='training'?'练习开始':'开演！',{duration:650});
     $('start').blur();
   }
   function pause() {
