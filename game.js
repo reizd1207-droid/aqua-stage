@@ -4,7 +4,7 @@
   const JUMP_SCALE = 1.3, JUMP_MOTION_SCALE = Math.sqrt(JUMP_SCALE);
   const JUMP_SPEED = 620, GRAVITY = 1100, AERIAL_LIMIT = 225*JUMP_SCALE;
   const FRAME_TIME = 1/60, THROW_RECOVERY = .45, TECH_WINDOW = .17;
-  const QUICK_ULTIMATE_DAMAGE = .8;
+  const QUICK_SUPER_DAMAGE = .8;
   const EDGE = 44, BODY_GAP = 54;
   const HIT_REACH_PAD = 6, HIT_HEIGHT_PAD = 24, WAVE_HALF_WIDTH = 39;
   const fighterGeometry = typeof module==='object' && module.exports ? require('./fighter-geometry.js') : window.AquaFighterGeometry;
@@ -307,7 +307,7 @@
       const superIndex=SUPER_KEYS.indexOf(key);
       if (superIndex!==-1) {
         input.history = [];
-        this.startSuper(player,superIndex,superIndex===2 ? QUICK_ULTIMATE_DAMAGE : 1);
+        this.startSuper(player,superIndex,QUICK_SUPER_DAMAGE);
         return;
       }
       if (basicNames[key] && !player.attack && player.y===0) {
@@ -810,7 +810,7 @@
         this.emit('swing',{fighter:owner,kind:active.move.kind||'special',antiAir:active.move.antiAir});
         const damage = (step.fraction ? target.data.hp*step.fraction*ULTIMATE_DAMAGE_SCALE*(active.move.damageScale??1) : step.damage) +
           (active.parried?(active.move.parryBonus||0):0);
-        const hit = {...step,damage,superBars:active.move.bars||0,
+        const hit = {...step,damage,superBars:active.move.bars||0,damageScale:active.move.damageScale,
           ultimate:active.move.sequence ? active.move : undefined};
         if (step.wave) {
           this.waves.push({owner,target,age:0,x:owner.x+active.face*40,y:owner.y+(step.waveHeight ?? (step.low?28:106)),speed:step.wave*active.face,rise:step.rise||0,hit});
@@ -883,7 +883,8 @@
       const attemptedGuard=canGuard && (full || backHeld || target.guard && (!target.guardFacing || target.guardFacing===target.face));
       const blocked=full || attemptedGuard && correctStance && !step.unblockable;
       const baseDamage=blocked ? step.damage*(target.data.defense||.24) : step.damage;
-      const damage=receiveDamage(target,full ? 0 : baseDamage*(step.superBars && step.superBars<3 ? SUPER_DAMAGE : 1));
+      const regularSuperScale=step.superBars && step.superBars<3 ? SUPER_DAMAGE*(step.damageScale??1) : 1;
+      const damage=receiveDamage(target,full ? 0 : baseDamage*regularSuperScale);
       if (!step.superBars) {
         gainMeter(owner,blocked?3+Math.round(step.damage*.24):5+Math.round(step.damage*.78));
       }
@@ -1129,14 +1130,14 @@
       const key=viewing===1 ? local?[4,5,7][index]:'' : SUPER_KEYS[index].toUpperCase();
       const name=`<div class="command-name"><span class="super-cost">${move.bars} 气</span>${move.name}</div>`;
       const button=key?`<kbd class="meter-key" aria-label="快捷键 ${key}" title="快捷键">${key}</kbd>`:'';
-      let note = move.note;
+      let damageNote = `一键伤害为指令版的 ${QUICK_SUPER_DAMAGE*100}%。`;
       if (move.sequence) {
         const afterOpener=move.sequence.hits.reduce((sum,[,fraction])=>sum+fraction,0);
         const percentage=Math.round((move.steps[0].fraction+afterOpener)*ULTIMATE_DAMAGE_SCALE*1000)/10;
-        const quickPercent=Number((percentage*QUICK_ULTIMATE_DAMAGE).toFixed(2));
-        note = `指令版 ${percentage}% · 一键版 ${quickPercent}%（最大体力的基础伤害比例）。${note}`;
+        const quickPercent=Number((percentage*QUICK_SUPER_DAMAGE).toFixed(2));
+        damageNote = `指令版 ${percentage}% · 一键版 ${quickPercent}%（最大体力的基础伤害比例）。`;
       }
-      return `<div class="command super-command">${name}${button}<div class="command-input super-motion">${arrowKeys(move.motion)}<span aria-hidden="true">·</span><kbd class="bright">${labels[move.button]}</kbd></div><p>${note}</p></div>`;
+      return `<div class="command super-command">${name}${button}<div class="command-input super-motion">${arrowKeys(move.motion)}<span aria-hidden="true">·</span><kbd class="bright">${labels[move.button]}</kbd></div><p>${damageNote}${move.note}</p></div>`;
     });
     const throwKey = viewing===1 ? local?'6':'' : 'H';
     const throwCommand = `<div class="command throw-command"><div class="command-name"><span class="air-label">投技</span>${fighter.throw.name}${throwKey?`<kbd class="bright">${throwKey}</kbd>`:''}</div><p>贴身抓住站立或蹲着的对手，摔倒并造成 ${fighter.throw.damage} 点基础伤害。${fighter.throw.reverse?'投中会换边。':''}</p></div>`;
