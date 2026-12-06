@@ -1,7 +1,8 @@
 (() => {
   'use strict';
-  const W = 1120, H = 590, FLOOR = 518, ROUND_TIME = 60;
-  const JUMP_SPEED = 620, GRAVITY = 1100, AERIAL_LIMIT = 225;
+  const W = 1456, H = 885, FLOOR = 777, ROUND_TIME = 60;
+  const JUMP_SCALE = 1.3, JUMP_MOTION_SCALE = Math.sqrt(JUMP_SCALE);
+  const JUMP_SPEED = 620, GRAVITY = 1100, AERIAL_LIMIT = 225*JUMP_SCALE;
   const FRAME_TIME = 1/60, THROW_RECOVERY = .45, TECH_WINDOW = .17;
   const QUICK_ULTIMATE_DAMAGE = .8;
   const EDGE = 44, BODY_GAP = 54;
@@ -203,6 +204,8 @@
     fighter.y = Math.max(fighter.y,.1);
     fighter.vy = Math.min(speed,Math.sqrt(2*GRAVITY*Math.max(0,AERIAL_LIMIT-fighter.y)));
   };
+  // With constant gravity, scaling both takeoff speed and air steering by √1.3 scales height and range by 1.3.
+  const jump = fighter => rise(fighter,(fighter.data.jumpSpeed||JUMP_SPEED)*JUMP_MOTION_SCALE);
   function motionDirection(keys,face) {
     const direction = horizontal(keys)*face;
     if (keys.has('s')) return String(2+direction);
@@ -299,7 +302,7 @@
       if (key==='k' && meterTotal(player)>=MAX_METER-1e-8 &&
           matchesMotion(input.history,player.data.supers[2].motion,this.elapsed,ULTIMATE_WINDOW) &&
           this.startSuper(player,2)) return;
-      if (key === 'w' && player.y === 0 && !player.attack) rise(player,player.data.jumpSpeed||JUMP_SPEED);
+      if (key === 'w' && player.y === 0 && !player.attack) jump(player);
       const special = basicNames[key] && !player.attack?.special && player.data.combos.find(move =>
         move.keys[3]===key.toUpperCase() && (!move.antiAir || player.y===0) &&
         (!move.airDash || this.canAirDash(player,move)) &&
@@ -613,7 +616,7 @@
       fighter.guard = fighter.fullGuard || back && this.guardThreat(fighter,opponent);
       fighter.guardFacing = fighter.face;
       fighter.crouch = keys.has('s') && fighter.y===0;
-      const airSpeed = fighter.y>0 ? fighter.data.airSpeed||1 : 1;
+      const airSpeed = grounded ? 1 : (fighter.data.airSpeed||1)*JUMP_MOTION_SCALE;
       this.moveFighter(fighter,(fighter.guard || fighter.crouch ? 0 : direction)*fighter.data.speed*airSpeed*WALK_SCALE,dt);
     }
     tick(dt) {
@@ -688,7 +691,7 @@
         const [windup,reach] = rival.data.attacks.j;
         const strikeHeight = rival.y+(rival.vy-GRAVITY*windup/2)*windup-player.y;
         if (rival.vy<0 && gap<=reach && strikeHeight>0 && strikeHeight<85) this.startBasic(rival,'j');
-        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.84*(rival.data.airSpeed||1),dt);
+        else if (gap>88) this.moveFighter(rival,Math.sign(player.x-rival.x)*stride*.84*(rival.data.airSpeed||1)*JUMP_MOTION_SCALE,dt);
         return;
       }
       if (player.down) {
@@ -736,7 +739,7 @@
         return;
       }
       if (this.cpuWait<=0 && gap>155 && gap<335 && this.random()<.18) {
-        rise(rival,rival.data.jumpSpeed||JUMP_SPEED);
+        jump(rival);
         this.cpuWait = cpu.wait;
         return;
       }
@@ -923,6 +926,15 @@
   const superAnimation = window.AquaSuperAnimation;
   const ultimates = window.AquaUltimates;
   const stage = {width:W,height:H,floor:FLOOR};
+  const arenas = [
+    {id:'waterfront',name:'水上剧场',image:'assets/arena.png',position:'68%'},
+    {id:'greenhouse',name:'雨后温室',image:'assets/arena-greenhouse.webp'},
+    {id:'clock-court',name:'月见钟庭',image:'assets/arena-clock-court.webp'},
+    {id:'sunset-platform',name:'晚霞车站',image:'assets/arena-sunset-platform.webp'}
+  ];
+  const arenaImage = arena => window.AquaArenaAssets?.[arena.id] || arena.image;
+  const arenaDialog = $('arena-dialog');
+  let resumeAfterArena = false;
   const selected = [1,2];
   let difficulty = 'normal';
   let picking = 0, selectedCpu = 2, mode = 'versus', match, muted = false, audio, previous = 0;
@@ -1119,7 +1131,7 @@
     }
   }
   function start() {
-    if ($('help-dialog').open || match.state==='active') return;
+    if ($('help-dialog').open || arenaDialog.open || match.state==='active') return;
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (Audio && !muted) {audio ||= new Audio();audio.resume().catch(()=>{});}
     const resuming = match.state==='paused';
@@ -1136,6 +1148,13 @@
     match.pause();
     clearHeldKeys();
     showOverlay('对战暂停','PAUSED','继续');
+  }
+  function selectArena(arena) {
+    $('arena-name').textContent = arena.name;
+    $('stage').style.backgroundImage = `url("${arenaImage(arena)}")`;
+    $('stage').style.setProperty('--arena-position',arena.position||'50%');
+    canvas.setAttribute('aria-label',`${arena.name}实时对战画面`);
+    [...$('arena-list').children].forEach((card,index)=>card.setAttribute('aria-pressed',arenas[index]===arena));
   }
   function updateHud() {
     const [player,rival] = match.fighters;
@@ -1363,6 +1382,26 @@
   });
   $('help').addEventListener('click',()=>{if(match.state==='active')pause();$('help-dialog').showModal();});
   $('help-close').addEventListener('click',()=>$('help-dialog').close());
+  $('arena-list').innerHTML = arenas.map(arena=>`<button type="button" class="arena-card" aria-pressed="false"><img src="${arenaImage(arena)}" alt=""><strong>${arena.name}</strong></button>`).join('');
+  [...$('arena-list').children].forEach((card,index)=>card.addEventListener('click',()=>{
+    const arena = arenas[index];
+    selectArena(arena);
+    try {localStorage.setItem('aqua-stage-arena',arena.id);} catch {}
+    arenaDialog.close();
+  }));
+  let lastArena;
+  try {lastArena=localStorage.getItem('aqua-stage-arena');} catch {}
+  selectArena(arenas.find(arena=>arena.id===lastArena)||arenas[0]);
+  $('arena-picker').addEventListener('click',()=>{
+    resumeAfterArena = match.state==='active';
+    if (resumeAfterArena) pause();
+    arenaDialog.showModal();
+  });
+  $('arena-close').addEventListener('click',()=>arenaDialog.close());
+  arenaDialog.addEventListener('close',()=>{
+    if (resumeAfterArena && document.hasFocus()) start();
+    resumeAfterArena = false;
+  });
   const heldButtons = new Set();
   const controlSources = new Map();
   function clearHeldKeys() {
@@ -1387,7 +1426,7 @@
     if (!activeControl(index,key)) match.keyUp(key,index);
   }
   window.addEventListener('keydown',event=>{
-    if (event.ctrlKey || event.metaKey || event.altKey || $('help-dialog').open) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || $('help-dialog').open || arenaDialog.open) return;
     const key = event.key.toLowerCase();
     if (key==='escape' && ['active','paused'].includes(match.state)) {event.preventDefault();if(!event.repeat)pause();return;}
     if (key==='r') {event.preventDefault();if(!event.repeat){reset();start();}return;}
