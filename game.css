@@ -47,6 +47,7 @@ footer{display:flex;justify-content:space-between;gap:12px;margin:21px 0 15px;pa
 .difficulty-settings select{font:inherit;color:#e8f7ff;background:#222942;border:1px solid #65718e;border-radius:4px;padding:6px 10px;min-height:34px}
 .difficulty-settings select:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 .overlay #change-opponent{padding:6px 10px;border:1px solid #65718e;color:#dcecff;background:#222942}
+.overlay #start:disabled{opacity:.7;cursor:wait}
 @media(pointer:coarse),(max-width:650px){
   .touch-controls,.local-game .touch-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px}
   .touch-controls>div{min-width:0}

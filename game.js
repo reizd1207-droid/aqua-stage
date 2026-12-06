@@ -939,6 +939,8 @@
   const animation = window.AquaAnimation;
   const superAnimation = window.AquaSuperAnimation;
   const ultimates = window.AquaUltimates;
+  const readyLabel = ()=>mode==='local'?'开始 1v1':mode==='training'?'开始练习':'开始对战';
+  let assetState;
   const stage = {width:W,height:H,floor:FLOOR};
   const arenas = [
     {id:'waterfront',name:'水上剧场',image:'assets/arena.png',position:'68%'},
@@ -1073,11 +1075,25 @@
     $('overlay-title').textContent = title;
     $('overlay-caption').textContent = caption;
     $('start').textContent = button;
+    $('start').disabled = false;
     $('overlay').hidden = false;
     $('pause').hidden = true;
     $('change-opponent').hidden = mode!=='versus' || match.state!=='ready';
     $('difficulty-settings').hidden = mode!=='versus' || match.state!=='ready';
     $('training-meter').disabled = match.state==='paused';
+  }
+  function refreshReadyAssets() {
+    if (match.state!=='ready') return;
+    const ids=match.fighters.map(fighter=>fighter.data.id);
+    const states=ids.map(id=>animation.loadState(id));
+    const next = states.includes('failed')?'failed':states.includes('loading')?'loading':'ready';
+    if (assetState===next) return;
+    assetState=next;
+    $('overlay-title').textContent = next==='ready'?'准备就绪':next==='loading'?'正在加载角色…':'角色素材加载失败';
+    $('start').textContent = next==='failed'?'重试加载':readyLabel();
+    $('start').disabled = next==='loading';
+    $('training-meter').disabled = next!=='ready';
+    if (next==='ready') for (const id of ids) ultimates.prepare(id);
   }
   function reset() {
     const local = mode==='local';
@@ -1102,8 +1118,9 @@
     $('feedback').textContent = '';
     $('super-callout').textContent = '';
     const caption = local?'LOCAL VERSUS':mode==='training'?'TRAINING DUMMY':'NOCTCHILL DUEL';
-    const startLabel = local?'开始 1v1':mode==='training'?'开始练习':'开始对战';
-    showOverlay('准备就绪',caption,startLabel);
+    assetState=undefined;
+    showOverlay('正在加载角色…',caption,readyLabel());
+    refreshReadyAssets();
   }
   function refreshSelection() {
     const local = mode==='local';
@@ -1154,6 +1171,15 @@
   }
   function start() {
     if ($('help-dialog').open || arenaDialog.open || match.state==='active') return;
+    refreshReadyAssets();
+    if (match.state==='ready' && assetState!=='ready') {
+      if (assetState==='failed') {
+        const ids=new Set(match.fighters.map(fighter=>fighter.data.id));
+        for (const id of ids) if (animation.loadState(id)==='failed') animation.retry(id);
+        refreshReadyAssets();
+      }
+      return;
+    }
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (Audio && !muted) {audio ||= new Audio();audio.resume().catch(()=>{});}
     const resuming = match.state==='paused';
@@ -1322,8 +1348,9 @@
     for (const wave of match.waves) {
       ctx.save();ctx.translate(wave.x,FLOOR-wave.y);ctx.scale(Math.sign(wave.speed),1);ctx.shadowBlur=19;ctx.shadowColor=wave.owner.data.color;
       if (wave.rise) ctx.rotate(-Math.atan2(wave.rise,Math.abs(wave.speed)));
-      if (wave.hit.superBars===3) ultimates.projectile(ctx,wave);
-      else if (wave.hit.superBars) superAnimation.projectile(ctx,wave);
+      if (wave.hit.superBars) {
+        if (wave.hit.superBars!==3 || !ultimates.projectile(ctx,wave)) superAnimation.projectile(ctx,wave);
+      }
       else {ellipse(-8,0,32,10,wave.owner.data.color);ellipse(5,0,20,4,'#edfcff');}
       ctx.restore();
     }
@@ -1346,6 +1373,7 @@
   function frame(now) {
     const dt = Math.min(.045,(now-(previous||now))/1000);
     previous = now;
+    refreshReadyAssets();
     match.tick(dt);
     render(now,dt);
     requestAnimationFrame(frame);
@@ -1404,7 +1432,7 @@
   });
   $('help').addEventListener('click',()=>{if(match.state==='active')pause();$('help-dialog').showModal();});
   $('help-close').addEventListener('click',()=>$('help-dialog').close());
-  $('arena-list').innerHTML = arenas.map(arena=>`<button type="button" class="arena-card" aria-pressed="false"><img src="${arenaImage(arena)}" alt=""><strong>${arena.name}</strong></button>`).join('');
+  $('arena-list').innerHTML = arenas.map(arena=>`<button type="button" class="arena-card" aria-pressed="false"><img src="${arenaImage(arena)}" loading="lazy" alt=""><strong>${arena.name}</strong></button>`).join('');
   [...$('arena-list').children].forEach((card,index)=>card.addEventListener('click',()=>{
     const arena = arenas[index];
     selectArena(arena);

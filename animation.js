@@ -14,12 +14,31 @@
   const source = window.AquaAssets || Object.fromEntries(Object.keys(styles).map(id=>[id,{
     sheet:`assets/${id}-motion.png`, sequence:`assets/${id}-sequence.png`, badge:`assets/${id}-badge.png`
   }]));
-  const image = url=>{
+  function image(url,fallback,priority) {
     const atlas = new Image();
+    atlas.fetchPriority = priority;
+    if (fallback) atlas.onerror = ()=>{
+      atlas.onerror = null;
+      atlas.src = fallback;
+    };
     atlas.src = url;
     return atlas;
-  };
-  const sheets = Object.fromEntries(Object.entries(source).map(([id,entry])=>[id,{base:image(entry.sheet),sequence:image(entry.sequence)}]));
+  }
+  const sheets = {};
+  function prepare(id) {
+    const entry = source[id];
+    return sheets[id] ||= {base:image(entry.sheet,entry.sheetFallback,'high')};
+  }
+  function loadState(id) {
+    const {base} = prepare(id);
+    return base.naturalWidth?'ready':base.complete?'failed':'loading';
+  }
+  function retry(id) {
+    const {sheet,sheetFallback} = source[id];
+    const withRetry = url => url && !url.startsWith('data:')
+      ? url+(url.includes('?')?'&':'?')+'retry='+Date.now() : url;
+    prepare(id).base = image(withRetry(sheet),withRetry(sheetFallback),'high');
+  }
   const transitions = new WeakMap();
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
 
@@ -149,20 +168,20 @@
     const id = fighter.data.id;
     const style = styles[id];
     const size = spriteSize(id);
-    if (fighter.attack?.move.bars===3 && !frame.victory) {
-      window.AquaUltimates.drawOpener(ctx,fighter,size);
-      return;
-    }
-    const {base,sequence} = sheets[id];
+    const isUltimate = fighter.attack?.move.bars===3 && !frame.victory;
+    if (isUltimate && window.AquaUltimates.drawOpener(ctx,fighter,size)) return;
+    const sprite = prepare(id), {base} = sprite;
     const baseFrames = window.AquaFrames[id], sequenceData = window.AquaSequences?.[id];
     if (!base.naturalWidth || !baseFrames) return;
+    const entry = source[id];
+    const sequence = sprite.sequence ||= image(entry.sequence,entry.sequenceFallback,'low');
     const canSequence = sequence.naturalWidth && sequenceData;
     const active = fighter.attack;
     const parrying = active?.move.parry && active.age<active.move.parry;
     const counterFailed = active?.move.counterOnly && !active.parried;
     const dashing = active?.move.airDash && active.age<active.move.airDash.duration;
     const attacking = !frame.victory && fighter.stun===0 && active && frame.step?.damage && !parrying && !counterFailed && !dashing;
-    const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars;
+    const isSuper = !frame.victory && fighter.stun===0 && active?.move.bars && !isUltimate;
     let drawing;
     if (!frame.victory && fighter.down) drawing=knockdownFrame(fighter,frame.facing||fighter.face);
     else if (!frame.victory && (frame.grapple || active?.move.throw)) drawing=throwFrame(fighter,frame.grapple);
@@ -180,5 +199,5 @@
     ctx.restore();
   }
 
-  window.AquaAnimation = {draw, size:spriteSize, portrait:id=>source[id].badge};
+  window.AquaAnimation = {draw, loadState, retry, size:spriteSize, portrait:id=>source[id].badge};
 })();

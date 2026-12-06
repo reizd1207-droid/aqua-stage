@@ -14,18 +14,26 @@
       release:[20,18,21,22,23,24,25,19], lift:[0,12,65,0]}
   };
   const atlas = {};
-  for (const id of [...Object.keys(directions),'tide']) {
+  function loadAtlas(id) {
+    if (atlas[id]) return atlas[id];
     const sheet=new Image();
     const file='assets/ultimate-'+id+'.webp';
+    sheet.fetchPriority='low';
     sheet.src=window.AquaCelUrls?.[id] || (id==='toru'?file+'?v=14':file);
-    atlas[id]=sheet;
+    return atlas[id]=sheet;
+  }
+  function prepare(id) {
+    loadAtlas(id);
+    loadAtlas('tide');
   }
 
   function paintCel(ctx,id,index,x,y,size) {
-    if (!atlas[id].naturalWidth) return;
+    const sheet=loadAtlas(id);
+    if (!sheet.naturalWidth) return false;
     const [sx,sy,w,h,pivot,unit]=window.AquaCels[id][index];
     const scale=size*unit;
-    ctx.drawImage(atlas[id],sx,sy,w,h,x-pivot*scale,y-h*scale,w*scale,h*scale);
+    ctx.drawImage(sheet,sx,sy,w,h,x-pivot*scale,y-h*scale,w*scale,h*scale);
+    return true;
   }
 
   function drawOpener(ctx,fighter,size) {
@@ -37,19 +45,21 @@
     const frames=age<at?windup:settle;
     const t=clamp(age<at?age/at:(age-at)/(move.duration-at));
     const index=frames[Math.min(frames.length-1,Math.floor(t*frames.length))];
-    paintCel(ctx,fighter.data.id,index,0,0,size);
+    return paintCel(ctx,fighter.data.id,index,0,0,size);
   }
 
   function water(ctx,index,x,y,w,h) {
-    if (!atlas.tide.naturalWidth) return;
+    const sheet=loadAtlas('tide');
+    if (!sheet.naturalWidth) return false;
     const [sx,sy,sw,sh]=window.AquaCels.tide[index];
-    ctx.drawImage(atlas.tide,sx,sy,sw,sh,x,y-h,w,h);
+    ctx.drawImage(sheet,sx,sy,sw,sh,x,y-h,w,h);
+    return true;
   }
 
   function projectile(ctx,wave) {
     const t=clamp(wave.age/.38);
     ctx.shadowBlur=0;
-    water(ctx,Math.min(6,Math.floor(t*7)),-82,23,103,66);
+    return water(ctx,Math.min(6,Math.floor(t*7)),-82,23,103,66);
   }
 
   function segment(age,sequence) {
@@ -104,8 +114,12 @@
       ctx.ellipse(px,floor+3,Math.max(26,57-amount*.10),Math.max(3,9-amount*.027),0,0,Math.PI*2);ctx.fill();
     };
     groundShadow(x,up+jump);groundShadow(vx,lift);
-    paintCel(ctx,other,recoilFrame,vx,floor-lift,targetSize);
-    paintCel(ctx,id,cel,x,floor-up-jump,ownerSize);
+    if (!paintCel(ctx,other,recoilFrame,vx,floor-lift,targetSize)) {
+      drawFallback(ctx,target,vx,floor-lift,-1,age,true);
+    }
+    if (!paintCel(ctx,id,cel,x,floor-up-jump,ownerSize)) {
+      drawFallback(ctx,owner,x,floor-up-jump,1,age,false);
+    }
     if(ranged) {
       // Send a new crest to the point of contact. Dissipate the prior crest
       // using the remaining splash drawings on the following beat.
@@ -132,5 +146,13 @@
       ctx.restore();
     }
   }
-  window.AquaUltimates={drawOpener,drawScene,projectile};
+  function drawFallback(ctx,fighter,x,y,facing,age,hit) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(facing,1);
+    window.AquaAnimation.draw(ctx,{...fighter,attack:null,stun:hit?.25:0},{time:age*1000,facing});
+    ctx.restore();
+  }
+
+  window.AquaUltimates={drawOpener,drawScene,prepare,projectile};
 })();
